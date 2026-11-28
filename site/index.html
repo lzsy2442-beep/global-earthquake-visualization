@@ -205,10 +205,10 @@ footer a:hover{color:#fff;text-decoration:underline;}
     <h2>三十一年，<em>六十万次</em>震颤，<br>一张可以查询的地球体检图</h2>
     <p class="lead">基于美国地质调查局（USGS）公开地震目录，覆盖全球 1995 年至今 M3.0 以上地震事件，支持时间、震级、深度多维筛选，并给出统计分析与可检索目录。</p>
     <div class="stats">
-      <div class="stat"><b>605,435</b><span>M3.0+ 事件</span></div>
+      <div class="stat"><b data-count="m3">605,435</b><span>M3.0+ 事件</span></div>
       <div class="stat"><b>31 年</b><span>时间跨度</span></div>
-      <div class="stat"><b>9.1</b><span>最大震级</span></div>
-      <div class="stat"><b>481</b><span>M7.0+ 事件</span></div>
+      <div class="stat"><b data-stat="maxmag">9.1</b><span>最大震级</span></div>
+      <div class="stat"><b data-stat="m7">481</b><span>M7.0+ 事件</span></div>
     </div>
   </div>
 </section>
@@ -225,7 +225,7 @@ footer a:hover{color:#fff;text-decoration:underline;}
         <span class="badge">M5.0+</span>
         <h4>全球 5 级以上地震汇编</h4>
         <p>屏幕空间聚类，放大到一定层级后自动拆分为单点。适合总览全球强震带的分布格局。</p>
-        <div class="meta"><span><b>54,724</b> 条</span><span><b>6.93</b> MB</span></div>
+        <div class="meta"><span><b data-count="m5">54,724</b> 条</span><span><b>6.93</b> MB</span></div>
         <div class="enter"><span>进入聚类视图</span><span class="arrow">→</span></div>
       </a>
 
@@ -233,7 +233,7 @@ footer a:hover{color:#fff;text-decoration:underline;}
         <span class="badge b2">M5.0+ 全点状</span>
         <h4>5 级以上地震点状图</h4>
         <p>不做聚合，每一个弧圈代表一次地震，按震级分桶绘制并保证高震级始终在最上层。</p>
-        <div class="meta"><span><b>54,724</b> 条</span><span><b>6.93</b> MB</span></div>
+        <div class="meta"><span><b data-count="m5">54,724</b> 条</span><span><b>6.93</b> MB</span></div>
         <div class="enter"><span>进入点状视图</span><span class="arrow">→</span></div>
       </a>
 
@@ -241,7 +241,7 @@ footer a:hover{color:#fff;text-decoration:underline;}
         <span class="badge b3">M3.0+ 全量</span>
         <h4>3 级以上地震点状图</h4>
         <p>覆盖 60 万条记录，二进制压缩解码，可看到大量中小地震填补出的板块边界细节。</p>
-        <div class="meta"><span><b>605,435</b> 条</span><span><b>13.93</b> MB</span></div>
+        <div class="meta"><span><b data-count="m3">605,435</b> 条</span><span><b>13.93</b> MB</span></div>
         <div class="enter"><span>进入全量视图</span><span class="arrow">→</span></div>
       </a>
     </div>
@@ -352,6 +352,38 @@ footer a:hover{color:#fff;text-decoration:underline;}
     // 公告文件缺失时隐藏入口，避免出现打不开的按钮
     btn.style.display = 'none';
   });
+})();
+</script>
+
+<script>
+/* 首页数字改为实时：读 stats.json 的基线，再叠加最近 30 天增量 */
+(function(){
+  function fmt(n){ return Number(n).toLocaleString('en-US'); }
+  function setAll(sel, val){
+    document.querySelectorAll(sel).forEach(function(el){ el.textContent = val; });
+  }
+  function getJSON(url){
+    return fetch(url, {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+  }
+  Promise.all([getJSON('/data/stats.json'), getJSON('/data/recent-m5.json'), getJSON('/data/recent-m3.json')])
+    .then(function(res){
+      var s = res[0], r5 = (res[1] && res[1].events) || [], r3 = (res[2] && res[2].events) || [];
+      if (!s || !s.m5 || !s.m3) return;
+      var add5 = 0, add3 = 0, maxMag = s.maxMag, m7 = s.m7;
+      r5.forEach(function(e){
+        if (e[0] > s.m5.max){
+          add5++;
+          if (e[4] > maxMag) maxMag = e[4];
+          if (e[4] >= 7) m7++;
+        }
+      });
+      r3.forEach(function(e){ if (e[0] > s.m3.max) add3++; });
+      setAll('[data-count="m5"]', fmt(s.m5.n + add5));
+      setAll('[data-count="m3"]', fmt(s.m3.n + add3));
+      setAll('[data-stat="maxmag"]', Number(maxMag).toFixed(1));
+      setAll('[data-stat="m7"]', fmt(m7));
+    })
+    .catch(function(){ /* 取不到就保留 HTML 里的默认值 */ });
 })();
 </script>
 

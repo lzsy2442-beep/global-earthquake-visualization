@@ -27,6 +27,11 @@
   ! Cache-Control
   Cache-Control: public, max-age=300
 
+# 首页统计基线：5 分钟（很小，重建后要尽快生效）
+/data/stats.json
+  ! Cache-Control
+  Cache-Control: public, max-age=300
+
 # 二进制数据：标成可压缩类型，否则 Cloudflare 会裸传（octet-stream 不压缩）
 /data/*.bin
   Content-Type: application/json

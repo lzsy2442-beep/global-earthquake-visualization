@@ -79,7 +79,12 @@ def main():
 
     # --- M5：紧凑 JSON 原样落盘
     m5_text = read_text(os.path.join(DATA, "earthquakes_1995_2026.json"))
-    n_m5 = len(json.loads(m5_text))
+    m5_rows = json.loads(m5_text)
+    n_m5 = len(m5_rows)
+    m5_max = m5_rows[-1][0]
+    m5_min = m5_rows[0][0]
+    max_mag = max(r[4] for r in m5_rows)
+    m7 = sum(1 for r in m5_rows if r[4] >= 7)
     with open(os.path.join(OUTDATA, "eq-m5.json"), "w", encoding="utf-8", newline="\n") as f:
         f.write(m5_text)
 
@@ -111,6 +116,16 @@ def main():
     label = "加载 %d–%d 完整历史（约 %.1f MB）" % (year_min, year_recent - 1, len(older) / 1048576.0)
 
     meta = {"n": n_all, "stride": stride, "mt": pack["mt"], "rt": pack["rt"]}
+
+    # 首页统计基线：首页只拉这个小文件 + 两个 recent，就能算出最新总数
+    stats = {
+        "m5": {"n": n_m5, "max": m5_max, "min": m5_min},
+        "m3": {"n": n_all, "max": max_t, "min": min_t},
+        "maxMag": max_mag,
+        "m7": m7,
+    }
+    with open(os.path.join(OUTDATA, "stats.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(stats, f, ensure_ascii=False, separators=(",", ":"))
 
     # 数据 URL 带内容指纹：格式或内容一变就换 URL，避免旧缓存被新页面按新格式解析
     m5_url = "/data/eq-m5.json?v=" + file_ver(os.path.join(OUTDATA, "eq-m5.json"))
