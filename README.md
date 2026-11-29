@@ -71,6 +71,7 @@
 ├── docs/部署方案总览.md        线上跑在哪些服务上、免费额度、风险、搬家路径
 ├── docs/部署步骤.md            从零到上线的逐步操作手册
 ├── docs/项目交接说明.md        接手这个项目先读这份（架构、坑、操作手册）
+├── docs/公告规范.md            公告的类型、写法、发布流程与检查清单
 ├── .github/workflows/          每日同步最新地震的 GitHub Actions
 ├── wrangler.jsonc             Cloudflare Workers 静态资源配置
 ├── package.json               wrangler 依赖与脚本
