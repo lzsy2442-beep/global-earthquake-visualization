@@ -16,6 +16,7 @@ import os
 import sys
 import time
 import argparse
+from datetime import datetime, timezone
 import urllib.parse
 import urllib.request
 
@@ -29,6 +30,7 @@ from regions import region_of, region_cn  # noqa: E402
 USGS = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 KEEP_DAYS = 30          # 滚动保留天数
 OVERLAP_HOURS = 6       # 与上次同步点重叠，避免边界漏事件
+QUERY_LIMIT = 20000
 UA = "earthquake-visualization/1.0 (daily refresh)"
 
 TARGETS = [
@@ -44,17 +46,19 @@ def iso(ms):
 def query(minmag, start_ms, end_ms):
     q = urllib.parse.urlencode({
         "format": "geojson",
-        "starttime": iso(start_ms),
-        "endtime": iso(end_ms),
+        "starttime": datetime.fromtimestamp(start_ms / 1000, timezone.utc).isoformat(timespec="milliseconds"),
+        "endtime": datetime.fromtimestamp(end_ms / 1000, timezone.utc).isoformat(timespec="milliseconds"),
         "minmagnitude": minmag,
         "orderby": "time-asc",
-        "limit": 20000,
+        "limit": QUERY_LIMIT,
     })
     req = urllib.request.Request(USGS + "?" + q, headers={"User-Agent": UA})
     last = None
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=90) as resp:
+                if resp.status == 204:
+                    return {"features": []}
                 return json.loads(resp.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001
             last = exc
@@ -150,7 +154,11 @@ def run(target):
 
     geo = query(target["minmag"], start, now_ms)
     fresh = to_rows(geo, target["minmag"], region_level)
-    events = merge(existing, fresh, cutoff)
+    # 归档暂时中断时，保留已同步但尚未纳入基线的旧记录。
+    stats = os.path.join(OUT_DIR, "stats.json")
+    with open(stats, encoding="utf-8") as f:
+        baseline_end = json.load(f)[target["key"]]["max"]
+    events = merge(existing, fresh, min(cutoff, baseline_end + 1))
 
     os.makedirs(OUT_DIR, exist_ok=True)
     pack = {

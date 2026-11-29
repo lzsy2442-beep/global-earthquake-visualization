@@ -18,16 +18,19 @@ M3 数据按「近 N 年 / 更早历史」切成两段：
   site/data/m3-recent.bin      近 N 年原始二进制
   site/data/m3-archive.bin     N 年以前的原始二进制
 """
+import argparse
 import os
 import json
 import base64
 import datetime
 import hashlib
+import re
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(BASE, "site")
 DATA = os.path.join(BASE, "data")
 OUTDATA = os.path.join(SITE, "data")
+ARCHIVE_STATE = os.path.join(OUTDATA, "archive-state.json")
 
 RECENT_YEARS = 5          # 默认加载最近多少年
 YEAR_MS = 365.2425 * 86400 * 1000
@@ -71,15 +74,34 @@ def file_ver(path):
         return hashlib.md5(f.read()).hexdigest()[:8]
 
 
-def main():
+def read_site_baseline():
+    """读取仓库已发布的历史数据及其二进制对照表。"""
+    m5_rows = json.loads(read_text(os.path.join(OUTDATA, "eq-m5.json")))
+    html = read_text(os.path.join(SITE, "m3-points.html"))
+    match = re.search(r"^var M3_META = (.+);$", html, re.MULTILINE)
+    if not match:
+        raise ValueError("M3 页面缺少二进制对照表")
+    meta = json.loads(match[1])
+    raw = bytearray()
+    for name in ("m3-archive.bin", "m3-recent.bin"):
+        with open(os.path.join(OUTDATA, name), "rb") as f:
+            part = f.read()
+        if len(part) % meta["stride"]:
+            raise ValueError("M3 文件长度与记录格式不匹配: " + name)
+        raw.extend(part)
+    if len(raw) != meta["n"] * meta["stride"]:
+        raise ValueError("M3 文件记录数与页面不匹配")
+    return m5_rows, raw, meta
+
+
+def write_site(m5_rows, raw, meta, m5_text=None):
     os.makedirs(OUTDATA, exist_ok=True)
 
     tpl_m5 = read_text(os.path.join(BASE, "scripts", "page_template.html"))
     tpl_m3 = read_text(os.path.join(BASE, "scripts", "page_template_m3.html"))
 
-    # --- M5：紧凑 JSON 原样落盘
-    m5_text = read_text(os.path.join(DATA, "earthquakes_1995_2026.json"))
-    m5_rows = json.loads(m5_text)
+    if m5_text is None:
+        m5_text = json.dumps(m5_rows, ensure_ascii=False, separators=(",", ":"))
     n_m5 = len(m5_rows)
     m5_max = m5_rows[-1][0]
     m5_min = m5_rows[0][0]
@@ -88,12 +110,9 @@ def main():
     with open(os.path.join(OUTDATA, "eq-m5.json"), "w", encoding="utf-8", newline="\n") as f:
         f.write(m5_text)
 
-    # --- M3：Base64 还原成二进制，再按时间切成「近 N 年 / 更早」
-    with open(os.path.join(DATA, "m3_pack.json"), encoding="utf-8") as f:
-        pack = json.load(f)
-    raw = base64.b64decode(pack["b"])
-    stride = pack["stride"]
-    n_all = pack["n"]
+    # M3 按时间切成「近 N 年 / 更早」
+    stride = meta["stride"]
+    n_all = len(raw) // stride
     max_t = record_time(raw[(n_all - 1) * stride:(n_all - 1) * stride + stride])
     min_t = record_time(raw[0:stride])
     cutoff_ms = max_t - RECENT_YEARS * YEAR_MS
@@ -115,7 +134,7 @@ def main():
     year_min = datetime.datetime.fromtimestamp(min_t / 1000, datetime.UTC).year
     label = "加载 %d–%d 完整历史（约 %.1f MB）" % (year_min, year_recent - 1, len(older) / 1048576.0)
 
-    meta = {"n": n_all, "stride": stride, "mt": pack["mt"], "rt": pack["rt"]}
+    meta = {**meta, "n": n_all}
 
     # 首页统计基线：首页只拉这个小文件 + 两个 recent，就能算出最新总数
     stats = {
@@ -148,6 +167,28 @@ def main():
     print("%-18s %7.1f MB  (%d 条，%d 年起)" % ("data/m3-recent.bin", len(recent) / 1048576.0, n_recent, year_recent))
     print("%-18s %7.1f MB  (%d 条)" % ("data/m3-archive.bin", len(older) / 1048576.0, n_old))
     print("按钮文案: " + label)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-source", action="store_true", help="从本机全量源数据重建网页版")
+    args = parser.parse_args()
+    archived = os.path.exists(ARCHIVE_STATE)
+    if archived and not args.from_source:
+        # 模板重建沿用已归档基线，避免用本机旧原始数据覆盖线上历史。
+        write_site(*read_site_baseline())
+        return
+    m5_text = read_text(os.path.join(DATA, "earthquakes_1995_2026.json"))
+    m5_rows = json.loads(m5_text)
+    pack = json.loads(read_text(os.path.join(DATA, "m3_pack.json")))
+    raw = base64.b64decode(pack.pop("b"))
+    if archived:
+        # 截止时间也覆盖了没有事件的时段，比较两份数据的实际末条记录。
+        site_m5, site_m3, site_meta = read_site_baseline()
+        if (m5_rows[-1][0] < site_m5[-1][0]
+                or record_time(raw[-pack["stride"]:]) < record_time(site_m3[-site_meta["stride"]:])):
+            parser.error("本机源数据早于已归档基线，请先补齐源数据")
+    write_site(m5_rows, raw, pack, m5_text)
 
 
 if __name__ == "__main__":
