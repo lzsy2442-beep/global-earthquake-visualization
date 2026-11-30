@@ -1961,15 +1961,48 @@ function loaderFail(msg){
   if (t) t.textContent = '数据加载失败';
   if (n) n.innerHTML = msg + ' · <a href="javascript:location.reload()">点此重试</a>';
 }
+/* 用浏览器报告的接收字节数估算最近一秒的速度。 */
+function trackDownload(xhr){
+  var received = 0, total = 0, previousBytes = 0, previousTime = 0;
+  var timer = null, speed = '';
+
+  function render(){
+    var note = fmtBytes(received);
+    if (total > 0) note += ' / ' + fmtBytes(total);
+    if (speed) note += ' · ' + speed;
+    setLoader(total > 0 ? Math.round(received / total * 100) : 0, note);
+  }
+
+  function sample(){
+    var now = performance.now();
+    var rate = (received - previousBytes) * 1000 / (now - previousTime);
+    previousTime = now;
+    previousBytes = received;
+    if (rate >= 1048576) speed = (rate / 1048576).toFixed(1) + ' MB/s';
+    else if (rate >= 1024) speed = Math.round(rate / 1024) + ' KB/s';
+    else speed = Math.round(rate) + ' B/s';
+    render();
+  }
+
+  xhr.onprogress = function(e){
+    received = e.loaded;
+    total = e.lengthComputable ? e.total : 0;
+    if (timer === null){
+      previousTime = performance.now();
+      previousBytes = received;
+      timer = setInterval(sample, 1000);
+    }
+    render();
+  };
+  xhr.addEventListener('loadend', function(){ clearInterval(timer); });
+}
+
 function loadRemoteData(){
   showLoader();
   var xhr = new XMLHttpRequest();
   xhr.open('GET', DATA_URL, true);
   xhr.responseType = /\.bin(\?|$)/.test(DATA_URL) ? 'arraybuffer' : 'json';
-  xhr.onprogress = function(e){
-    if (e.lengthComputable) setLoader(Math.round(e.loaded/e.total*100), fmtBytes(e.loaded) + ' / ' + fmtBytes(e.total));
-    else setLoader(0, fmtBytes(e.loaded));
-  };
+  trackDownload(xhr);
   xhr.onload = function(){
     if (xhr.status < 200 || xhr.status >= 300){ loaderFail('HTTP ' + xhr.status); return; }
     var payload = xhr.response;
