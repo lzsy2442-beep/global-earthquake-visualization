@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """生成全球与我国主要地震带的阴影区多边形，并注入两份页面模板。
 
 依据《普通地质学》（舒良树）第七章第四节「地震的分布」：
@@ -22,6 +22,14 @@ import argparse
 import json
 import math
 import os
+
+try:
+    from shapely import affinity
+    from shapely.geometry import LineString, box
+    from shapely.ops import unary_union
+    HAVE_SHAPELY = True
+except ImportError:
+    HAVE_SHAPELY = False
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES = [
@@ -183,7 +191,7 @@ BELTS = {
                 (104.0, 31.5), (103.5, 30.5), (102.5, 29.0), (101.5, 27.5), (100.0, 26.0),
                 (99.0, 24.5), (98.5, 23.0), (98.0, 21.5),
             ],
-            "labels": [(105.9, 37.0, "贺兰山—六盘山", -82, 2.8), (101.3, 27.0, "龙门山—横断山", -82, 2.8)],
+            "labels": [(105.9, 37.0, "贺兰山—六盘山", -82, 2.5), (101.3, 27.0, "龙门山—横断山", -82, 2.5)],
         },
         {
             "cat": "cn-west",
@@ -243,7 +251,7 @@ BELTS = {
                 (111.8, 36.4), (111.2, 35.6), (110.6, 35.0), (109.8, 34.6), (108.8, 34.4),
                 (107.8, 34.4), (106.9, 34.4),
             ],
-            "labels": [(110.3, 34.9, "汾渭地震带", -18, 2.8)],
+            "labels": [(110.3, 34.9, "汾渭地震带", -18, 2.5)],
         },
         {
             "cat": "cn-intra",
@@ -451,6 +459,60 @@ def wrap_rings(ring):
     return out
 
 
+def split_line_km(line, max_km=350.0):
+    """按距离切段，便于在局部等距投影里做圆角缓冲。"""
+    chunks = [[line[0]]]
+    acc = 0.0
+    for a, b in zip(line, line[1:]):
+        latm = math.radians((a[1] + b[1]) / 2.0)
+        d = math.hypot((b[0] - a[0]) * 111.32 * max(math.cos(latm), 0.05),
+                       (b[1] - a[1]) * 110.57)
+        if acc + d > max_km and len(chunks[-1]) >= 2:
+            chunks.append([a])
+            acc = 0.0
+        chunks[-1].append(b)
+        acc += d
+    return chunks
+
+
+def buffer_lines(lines, width_km):
+    """用 shapely 做圆角缓冲并合并：带边平滑，不会有自交尖刺和串珠。"""
+    geoms = []
+    for ln in lines:
+        for chunk in split_line_km(ln):
+            if len(chunk) < 2:
+                continue
+            latm = sum(p[1] for p in chunk) / len(chunk)
+            kx = 111.32 * max(math.cos(math.radians(latm)), 0.05)
+            ky = 110.57
+            pts = [(lon * kx, lat * ky) for lon, lat in chunk]
+            geom = LineString(pts).buffer(width_km / 2.0, resolution=8,
+                                          cap_style=1, join_style=1)
+            geoms.append(affinity.scale(geom, xfact=1.0 / kx, yfact=1.0 / ky, origin=(0, 0)))
+    merged = unary_union(geoms)
+    parts = list(merged.geoms) if merged.geom_type == "MultiPolygon" else [merged]
+    out = []
+    for part in parts:
+        if part.is_empty or part.geom_type != "Polygon":
+            continue
+        for shift in (-360.0, 0.0, 360.0):
+            g = affinity.translate(part, xoff=shift) if shift else part
+            clipped = g.intersection(box(-180.0, -89.9, 180.0, 89.9))
+            if clipped.is_empty:
+                continue
+            pieces = list(clipped.geoms) if clipped.geom_type == "MultiPolygon" else [clipped]
+            for piece in pieces:
+                if piece.is_empty or piece.geom_type != "Polygon":
+                    continue
+                simp = piece.simplify(0.02, preserve_topology=True)
+                if simp.is_empty or simp.geom_type != "Polygon":
+                    continue
+                ring = [[round(x, 2), round(y, 2)] for x, y in simp.exterior.coords]
+                if len(ring) >= 4:
+                    out.append(ring)
+    return out
+
+
 def build():
     items = collect_items()
     data = {"cats": CATS, "global": [], "cn": []}
@@ -458,9 +520,12 @@ def build():
         for belt in items[region]:
             width = belt["width"] * WIDEN
             lines = belt.get("lines") or [belt["line"]]
-            pieces = []
-            for ln in lines:
-                pieces += wrap_rings(band_ring(ln, width))
+            if HAVE_SHAPELY:
+                pieces = buffer_lines(lines, width)
+            else:
+                pieces = []
+                for ln in lines:
+                    pieces += wrap_rings(band_ring(ln, width))
             # 带轴：洋脊、陆内带窄且分段多，用中心线示意比描边更连贯
             spines = []
             for ln in lines:

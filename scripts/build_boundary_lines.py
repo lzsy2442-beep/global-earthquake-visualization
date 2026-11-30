@@ -22,7 +22,7 @@ URL = "https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/PB
 
 # 离群点过滤：这些线太短或位置明显不对时丢弃（km）
 MIN_LEN_KM = 120.0
-SIMPLIFY_TOL = 0.08
+SIMPLIFY_TOL = 0.03
 
 
 def load(refresh=False):
@@ -157,9 +157,21 @@ def stitch(lines, max_gap=3.0):
     return lines
 
 
-def clean(lines):
+def chaikin(points, iterations=2):
+    """Chaikin 切角：把折线磨成平滑曲线，缓冲后带边不再有折角。"""
+    for _ in range(iterations):
+        out = [points[0]]
+        for a, b in zip(points, points[1:]):
+            out.append((0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]))
+            out.append((0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]))
+        out.append(points[-1])
+        points = out
+    return points
+
+
+def clean(lines, gap):
     out = []
-    lines = stitch(lines)
+    lines = stitch(lines, gap)
     for ln in lines:
         ln = [(round(lon, 2), round(lat, 2)) for lon, lat in ln]
         # 去掉重复点
@@ -169,7 +181,8 @@ def clean(lines):
                 dedup.append(p)
         if len(dedup) < 2 or length_km(dedup) < MIN_LEN_KM:
             continue
-        simp = rdp(dedup, SIMPLIFY_TOL)
+        smooth = chaikin(dedup, 2)
+        simp = rdp(smooth, SIMPLIFY_TOL)
         if len(simp) < 2:
             continue
         out.append([[round(lon, 2), round(lat, 2)] for lon, lat in simp])
@@ -181,8 +194,8 @@ def main():
     ap.add_argument("--refresh", action="store_true")
     args = ap.parse_args()
     feats = load(args.refresh)
-    ridges = clean(chain(feats, "OSR"))
-    rifts = clean(chain(feats, "CRB"))
+    ridges = clean(chain(feats, "OSR"), 6.0)
+    rifts = clean(chain(feats, "CRB"), 3.0)
     data = {"source": "PB2002 (Bird 2003), fraxen/tectonicplates", "ridges": ridges, "rifts": rifts}
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
