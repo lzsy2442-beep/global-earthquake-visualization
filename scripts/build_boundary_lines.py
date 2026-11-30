@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """从 PB2002 板块边界台阶数据中提取洋中脊与陆内裂谷中心线。
 
 数据来源：Peter Bird (2003) An updated digital model of plate boundaries,
@@ -22,7 +22,7 @@ URL = "https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/PB
 
 # 离群点过滤：这些线太短或位置明显不对时丢弃（km）
 MIN_LEN_KM = 120.0
-SIMPLIFY_TOL = 0.03
+SIMPLIFY_TOL = 0.08
 
 
 def load(refresh=False):
@@ -182,6 +182,8 @@ def clean(lines, gap):
         if len(dedup) < 2 or length_km(dedup) < MIN_LEN_KM:
             continue
         smooth = chaikin(dedup, 2)
+        simp = rdp(smooth, 0.35)
+        smooth = chaikin(simp, 3)
         simp = rdp(smooth, SIMPLIFY_TOL)
         if len(simp) < 2:
             continue

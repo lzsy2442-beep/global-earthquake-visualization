@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """生成全球与我国主要地震带的阴影区多边形，并注入两份页面模板。
 
 依据《普通地质学》（舒良树）第七章第四节「地震的分布」：
@@ -25,7 +25,7 @@ import os
 
 try:
     from shapely import affinity
-    from shapely.geometry import LineString, box
+    from shapely.geometry import Polygon, box
     from shapely.ops import unary_union
     HAVE_SHAPELY = True
 except ImportError:
@@ -97,7 +97,7 @@ CATS = {
 }
 
 # 各类别的填充浓度：洋脊带窄且相邻线段会重叠，浓度低一些更干净
-for _k, _a in {"pacific": 0.30, "med": 0.30, "ridge": 0.20, "intra": 0.20,
+for _k, _a in {"pacific": 0.30, "med": 0.30, "ridge": 0.26, "intra": 0.24,
                "cn-pacific": 0.30, "cn-ns": 0.30, "cn-west": 0.30, "cn-intra": 0.28}.items():
     CATS[_k]["alpha"] = _a
 
@@ -335,7 +335,7 @@ def group_lines(lines, groups):
             out.append({
                 "cat": "ridge" if g["key"] != "east-africa" and g["key"] != "baikal" else "intra",
                 "name": g["name"],
-                "width": 300,
+                "width": 300 if g["key"] in ("east-africa", "baikal") else 340,
                 "lines": buckets[g["key"]],
                 "labels": g["labels"],
             })
@@ -459,36 +459,73 @@ def wrap_rings(ring):
     return out
 
 
-def split_line_km(line, max_km=350.0):
-    """按距离切段，便于在局部等距投影里做圆角缓冲。"""
-    chunks = [[line[0]]]
-    acc = 0.0
+def split_line_km(line, span_km=700.0, step_km=400.0):
+    """按重叠窗口切段：每段 700 km、每 400 km 起一段。
+
+    缓冲用平头端帽（cap_style=2）时，段与段的接缝会被相邻段盖住；
+    窗口内纬度变化不大，宽度失真可以忽略。
+    """
+    pts = densify(line, 20.0)
+    span = max(2, int(round(span_km / 20.0)))
+    step = max(1, int(round(step_km / 20.0)))
+    chunks = []
+    for i in range(0, len(pts), step):
+        chunk = pts[i:i + span + 1]
+        if len(chunk) >= 2:
+            chunks.append(chunk)
+        if i + span >= len(pts):
+            break
+    return chunks
+
+
+def resample(line, step_km=25.0):
+    """按等距重采样，避免切角后点距不均导致法线抖动、带宽忽粗忽细。"""
+    out = [line[0]]
     for a, b in zip(line, line[1:]):
         latm = math.radians((a[1] + b[1]) / 2.0)
         d = math.hypot((b[0] - a[0]) * 111.32 * max(math.cos(latm), 0.05),
                        (b[1] - a[1]) * 110.57)
-        if acc + d > max_km and len(chunks[-1]) >= 2:
-            chunks.append([a])
-            acc = 0.0
-        chunks[-1].append(b)
-        acc += d
-    return chunks
+        n = max(1, int(round(d / step_km)))
+        for k in range(1, n + 1):
+            t = k / float(n)
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def smooth_moving(line, window=21):
+    """滑动平均：把曲率半径压到大于带宽，避免内侧偏移自交后出现波浪边。"""
+    n = len(line)
+    half = max(1, window // 2)
+    out = []
+    for i in range(n):
+        a = max(0, i - half)
+        b = min(n, i + half + 1)
+        xs = [p[0] for p in line[a:b]]
+        ys = [p[1] for p in line[a:b]]
+        out.append((sum(xs) / len(xs), sum(ys) / len(ys)))
+    return out
 
 
 def buffer_lines(lines, width_km):
-    """用 shapely 做圆角缓冲并合并：带边平滑，不会有自交尖刺和串珠。"""
+    """按每点局地宽度手工生成带状环，再用 shapely buffer(0) 清掉自交尖刺。
+
+    这样带子的地面宽度处处准确，也不会有分段缓冲的接缝鼓包；
+    平滑窗口按带宽自适应，窄带不会被过度拉直。
+    """
     geoms = []
     for ln in lines:
-        for chunk in split_line_km(ln):
-            if len(chunk) < 2:
-                continue
-            latm = sum(p[1] for p in chunk) / len(chunk)
-            kx = 111.32 * max(math.cos(math.radians(latm)), 0.05)
-            ky = 110.57
-            pts = [(lon * kx, lat * ky) for lon, lat in chunk]
-            geom = LineString(pts).buffer(width_km / 2.0, resolution=8,
-                                          cap_style=1, join_style=1)
-            geoms.append(affinity.scale(geom, xfact=1.0 / kx, yfact=1.0 / ky, origin=(0, 0)))
+        pts = resample(ln, 25.0)
+        win = int(width_km * 1.2 / 25.0)
+        win = max(3, min(len(pts) // 4, win, 31))
+        if win % 2 == 0:
+            win += 1
+        ring = band_ring(smooth_moving(pts, win), width_km)
+        try:
+            geom = Polygon(ring).buffer(0)
+        except Exception:
+            continue
+        if not geom.is_empty:
+            geoms.append(geom)
     merged = unary_union(geoms)
     parts = list(merged.geoms) if merged.geom_type == "MultiPolygon" else [merged]
     out = []
