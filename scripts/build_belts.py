@@ -342,10 +342,35 @@ def group_lines(lines, groups):
     return out
 
 
+def line_length_km(line):
+    total = 0.0
+    for a, b in zip(line, line[1:]):
+        latm = math.radians((a[1] + b[1]) / 2.0)
+        total += math.hypot((b[0] - a[0]) * 111.32 * max(math.cos(latm), 0.05),
+                            (b[1] - a[1]) * 110.57)
+    return total
+
+
+def is_minor_ridge(line):
+    """判断要不要丢掉这条洋脊线。
+
+    PB2002 把西太平洋的一系列弧后扩张中心（马里亚纳海槽、劳盆地、北斐济、
+    马努斯、伍德拉克等）也标成了 OSR，它们在地图上是零碎的蓝色小块，
+    与教材讲的三大洋中脊不是一回事；过短的碎片也一并去掉。
+    """
+    if line_length_km(line) < 250.0:
+        return True
+    lon = sum(p[0] for p in line) / len(line)
+    lat = sum(p[1] for p in line) / len(line)
+    lon = lon % 360.0  # 跨日界线的线用 0–360 判断，避免换算成负经度后漏掉
+    return 88.0 <= lon <= 200.0 and -42.0 <= lat <= 22.0
+
+
 def collect_items():
     boundary = load_boundary_lines()
+    ridges = [ln for ln in boundary.get("ridges", []) if not is_minor_ridge(ln)]
     items = {"global": list(BELTS["global"]), "cn": list(BELTS["cn"])}
-    items["global"] += group_lines(boundary.get("ridges", []), RIDGE_GROUPS)
+    items["global"] += group_lines(ridges, RIDGE_GROUPS)
     items["global"] += group_lines(boundary.get("rifts", []), RIFT_GROUPS)
     return items
 
