@@ -49,3 +49,6 @@ data/m3_pack.json
 
 # 本地验证脚本与截图（CDP 截图、MuMu 检查），不入库
 _dev/
+
+# PB2002 板块边界原始台阶数据（10 MB，可用 build_boundary_lines.py 重新下载）
+data/_pb2002_steps.json

@@ -3,10 +3,15 @@
 
 依据《普通地质学》（舒良树）第七章第四节「地震的分布」：
   全球：环太平洋地震带、地中海—印尼地震带、洋脊地震带、陆内变形带；
-  我国：邻近环太平洋地震带、贺兰山—六盘山—龙门山—横断山地震带、我国西部地震带。
+  我国：邻近环太平洋地震带、贺兰山—六盘山—龙门山—横断山地震带、
+        我国西部地震带，以及华北陆内地震带（郯庐、汾渭、银川）。
 
-做法：手绘各带中心线（经纬度折线），按给定宽度（km）向两侧缓冲成带状多边形，
-按 ±180° 经线裁切后输出 [lon, lat] 环。输出：
+洋脊与陆内裂谷的中心线来自 PB2002（Bird 2003）板块边界台阶数据，
+由 scripts/build_boundary_lines.py 提取到 data/belts_lines.json；
+其余各带为教学示意的手绘中心线。所有中心线按公里宽度向两侧缓冲成带状
+多边形，按 ±180° 经线裁切后输出 [lon, lat] 环。
+
+输出：
   data/belts.json                         生成的阴影区数据（供核对）
   scripts/page_template.html              注入 /*__BELTS_BEGIN__*/ … /*__BELTS_END__*/
   scripts/page_template_m3.html           同上
@@ -24,9 +29,13 @@ TEMPLATES = [
     os.path.join(BASE, "scripts", "page_template_m3.html"),
 ]
 OUT_JSON = os.path.join(BASE, "data", "belts.json")
+LINES_JSON = os.path.join(BASE, "data", "belts_lines.json")
 
 BEGIN = "/*__BELTS_BEGIN__*/"
 END = "/*__BELTS_END__*/"
+
+# 统一加宽系数：手机与投影上都更容易看清
+WIDEN = 1.32
 
 CATS = {
     "pacific": {
@@ -45,13 +54,13 @@ CATS = {
         "label": "洋脊地震带",
         "color": "#2b86a8",
         "text": "#1c6380",
-        "note": "沿全球洋中脊分布，均为浅源地震，震级一般较小。",
+        "note": "沿全球洋中脊分布，包括大西洋、东太平洋、印度洋与北冰洋中脊，均为浅源地震，震级一般较小。",
     },
     "intra": {
         "label": "陆内变形带",
         "color": "#7f5aa8",
         "text": "#573a78",
-        "note": "板块碰撞或裂谷作用在大陆内部形成的断裂带，震源浅、破坏性强，如东非裂谷地震带。",
+        "note": "板块碰撞或裂谷作用在大陆内部形成的断裂带，震源浅、破坏性强，如东非裂谷、贝加尔裂谷。",
     },
     "cn-pacific": {
         "label": "邻近环太平洋地震带",
@@ -71,9 +80,20 @@ CATS = {
         "text": "#573a78",
         "note": "新近断裂活动强烈，地震集中在高山与盆地交界，主要分布在塔里木盆地盆山交接带、昆仑山北缘和青藏高原。",
     },
+    "cn-intra": {
+        "label": "华北内陆地震带",
+        "color": "#2f7d6d",
+        "text": "#1d5a4e",
+        "note": "大陆内部的裂谷与活动断裂带：郯庐、汾渭、银川地震带，震源浅、破坏性强。1668 年郯城 8.5 级、1976 年唐山 7.8 级都发生在这一断裂系统附近。",
+    },
 }
 
-# 每个带：中心线（经度, 纬度）…、带宽 km、图上注记（经度, 纬度, 文字, 旋转角度）
+# 各类别的填充浓度：洋脊带窄且相邻线段会重叠，浓度低一些更干净
+for _k, _a in {"pacific": 0.30, "med": 0.30, "ridge": 0.20, "intra": 0.20,
+               "cn-pacific": 0.30, "cn-ns": 0.30, "cn-west": 0.30, "cn-intra": 0.28}.items():
+    CATS[_k]["alpha"] = _a
+
+# 手绘中心线：环太平洋、地中海—印尼，以及我国三个地带
 BELTS = {
     "global": [
         {
@@ -132,71 +152,6 @@ BELTS = {
                 (127.0, -7.2),
             ],
             "labels": [(17.0, 34.8, "地中海—印尼地震带", 0)],
-        },
-        {
-            "cat": "ridge",
-            "name": "大洋中脊地震带（大西洋）",
-            "width": 300,
-            "line": [
-                (-19.0, 66.0), (-22.0, 63.0), (-27.0, 59.0), (-31.0, 55.0), (-34.0, 51.0),
-                (-36.0, 47.0), (-38.0, 43.0), (-40.0, 38.0), (-42.0, 33.0), (-43.5, 28.0),
-                (-42.5, 23.0), (-40.0, 18.0), (-37.0, 13.0), (-34.0, 8.0), (-30.0, 3.0),
-                (-26.0, -2.0), (-22.0, -7.0), (-18.0, -12.0), (-14.0, -18.0), (-12.0, -24.0),
-                (-11.0, -30.0), (-9.0, -36.0), (-5.0, -42.0), (0.0, -47.0), (6.0, -51.0),
-                (12.0, -54.0), (18.0, -56.0),
-            ],
-            "labels": [(-38.0, 12.0, "洋脊地震带", 0)],
-        },
-        {
-            "cat": "ridge",
-            "name": "东太平洋海隆",
-            "width": 260,
-            "line": [
-                (-108.5, 22.0), (-106.5, 17.0), (-104.5, 12.0), (-105.5, 6.0), (-108.0, 1.0),
-                (-111.0, -4.0), (-114.0, -9.0), (-116.5, -14.0), (-119.0, -19.0), (-122.5, -24.0),
-                (-126.5, -29.0), (-131.0, -34.0), (-136.0, -39.0), (-141.5, -44.0), (-147.0, -48.5),
-                (-152.0, -52.5), (-157.0, -56.0),
-            ],
-            "labels": [(-121.0, -22.0, "洋脊地震带", 0)],
-        },
-        {
-            "cat": "ridge",
-            "name": "印度洋中脊",
-            "width": 260,
-            "line": [
-                (17.0, -53.0), (24.0, -49.5), (32.0, -46.0), (40.0, -42.0), (48.0, -38.0),
-                (55.0, -33.5), (61.0, -28.5), (65.5, -23.5), (68.5, -18.0), (70.0, -12.0),
-                (69.0, -6.0), (66.0, -1.0), (62.0, 4.0), (58.0, 8.0),
-            ],
-            "labels": [(45.0, -40.0, "洋脊地震带", 0)],
-        },
-        {
-            "cat": "ridge",
-            "name": "东南印度洋中脊",
-            "width": 240,
-            "line": [
-                (67.0, -26.0), (75.0, -30.0), (84.0, -34.0), (94.0, -38.0), (104.0, -42.5),
-                (114.0, -47.0), (124.0, -50.0), (134.0, -51.5), (144.0, -52.5),
-            ],
-            "labels": [],
-        },
-        {
-            "cat": "intra",
-            "name": "东非裂谷地震带",
-            "width": 260,
-            "line": [
-                (38.0, 15.0), (37.5, 11.0), (36.5, 7.0), (36.0, 3.0), (35.0, -1.0),
-                (34.0, -5.0), (33.5, -9.0), (33.0, -13.0), (32.0, -17.0), (31.0, -21.0),
-                (30.0, -25.0), (28.5, -29.0), (27.0, -33.0), (26.0, -36.5),
-            ],
-            "labels": [(30.0, 4.0, "陆内变形带", 0)],
-        },
-        {
-            "cat": "intra",
-            "name": "贝加尔裂谷带",
-            "width": 200,
-            "line": [(98.5, 51.0), (102.0, 52.0), (105.5, 53.5), (109.0, 55.0), (112.5, 56.5)],
-            "labels": [],
         },
     ],
     "cn": [
@@ -267,8 +222,124 @@ BELTS = {
             "line": [(88.0, 39.0), (91.5, 38.5), (95.0, 38.0), (98.0, 37.0)],
             "labels": [],
         },
+        {
+            "cat": "cn-intra",
+            "name": "郯庐地震带",
+            "width": 130,
+            "line": [
+                (115.3, 29.8), (116.0, 30.4), (116.8, 31.0), (117.3, 31.4), (117.9, 32.6),
+                (118.2, 33.5), (118.4, 34.4), (118.6, 35.2), (118.9, 36.0), (119.2, 36.8),
+                (119.8, 37.6), (120.4, 38.4), (121.5, 39.6), (122.4, 40.6), (123.3, 41.8),
+                (124.6, 43.2), (126.2, 44.7), (128.0, 45.8), (129.8, 46.5), (131.3, 47.4),
+            ],
+            "labels": [(118.7, 36.1, "郯庐地震带", -80)],
+        },
+        {
+            "cat": "cn-intra",
+            "name": "汾渭地震带",
+            "width": 110,
+            "line": [
+                (113.5, 40.3), (113.0, 39.6), (112.7, 38.8), (112.5, 38.0), (112.2, 37.2),
+                (111.8, 36.4), (111.2, 35.6), (110.6, 35.0), (109.8, 34.6), (108.8, 34.4),
+                (107.8, 34.4), (106.9, 34.4),
+            ],
+            "labels": [(110.3, 34.9, "汾渭地震带", -18)],
+        },
+        {
+            "cat": "cn-intra",
+            "name": "银川地震带",
+            "width": 90,
+            "line": [(106.5, 39.1), (106.3, 38.5), (106.1, 37.9), (106.0, 37.3), (105.9, 36.9)],
+            "labels": [],
+        },
     ],
 }
+
+# 由 PB2002 生成的洋脊分组（按中心点位置判断）
+RIDGE_GROUPS = [
+    {
+        "key": "arctic",
+        "name": "洋脊地震带（北冰洋中脊）",
+        "labels": [(60.0, 83.5, "北冰洋中脊", 0)],
+        "test": lambda lon, lat: lat > 72.0,
+    },
+    {
+        "key": "atlantic",
+        "name": "洋脊地震带（大西洋中脊）",
+        "labels": [(-31.0, 10.0, "大西洋中脊", 0)],
+        "test": lambda lon, lat: -80.0 <= lon <= 25.0,
+    },
+    {
+        "key": "epacific",
+        "name": "洋脊地震带（东太平洋海隆）",
+        "labels": [(-116.0, -22.0, "东太平洋海隆", 0)],
+        "test": lambda lon, lat: lon <= -70.0,
+    },
+    {
+        "key": "indian",
+        "name": "洋脊地震带（印度洋中脊）",
+        "labels": [(78.0, -26.0, "印度洋中脊", 0)],
+        "test": lambda lon, lat: True,
+    },
+]
+
+# 陆内裂谷：从 PB2002 的 CRB 线里挑出东非裂谷与贝加尔裂谷
+RIFT_GROUPS = [
+    {
+        "key": "east-africa",
+        "name": "陆内变形带（东非裂谷）",
+        "labels": [(34.2, -1.0, "东非裂谷", -80)],
+        "test": lambda lon, lat: 25.0 <= lon <= 45.0 and -18.0 <= lat <= 16.0,
+    },
+    {
+        "key": "baikal",
+        "name": "陆内变形带（贝加尔裂谷）",
+        "labels": [(104.5, 53.5, "贝加尔裂谷", -55)],
+        "test": lambda lon, lat: 95.0 <= lon <= 122.0 and 48.0 <= lat <= 60.0,
+    },
+]
+
+
+def load_boundary_lines():
+    if not os.path.exists(LINES_JSON):
+        print("warning: %s 不存在，洋脊/裂谷将使用空数据" % LINES_JSON)
+        return {"ridges": [], "rifts": []}
+    with open(LINES_JSON, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def norm_lon(lon):
+    return ((lon + 180.0) % 360.0) - 180.0
+
+
+def group_lines(lines, groups):
+    buckets = {g["key"]: [] for g in groups}
+    for ln in lines:
+        lat = sum(p[1] for p in ln) / len(ln)
+        lon = norm_lon(sum(p[0] for p in ln) / len(ln))
+        for g in groups:
+            if g["test"](lon, lat):
+                buckets[g["key"]].append([(p[0], p[1]) for p in ln])
+                break
+    out = []
+    for g in groups:
+        if buckets[g["key"]]:
+            out.append({
+                "cat": "ridge" if g["key"] != "east-africa" and g["key"] != "baikal" else "intra",
+                "name": g["name"],
+                "width": 300,
+                "lines": buckets[g["key"]],
+                "labels": g["labels"],
+            })
+    return out
+
+
+def collect_items():
+    boundary = load_boundary_lines()
+    items = {"global": list(BELTS["global"]), "cn": list(BELTS["cn"])}
+    items["global"] += group_lines(boundary.get("ridges", []), RIDGE_GROUPS)
+    items["global"] += group_lines(boundary.get("rifts", []), RIFT_GROUPS)
+    return items
 
 
 def densify(points, step_km=40.0):
@@ -312,13 +383,11 @@ def band_ring(points, width_km):
         left.append((p[0] + dlon, p[1] + dlat))
         right.append((p[0] - dlon, p[1] - dlat))
 
-    # 圆头端帽：用半圆采样闭合
     def cap(ux, uy, p, latm, forward):
         pts_cap = []
-        steps = 12
+        steps = 10
         for k in range(steps + 1):
             a = math.pi * k / steps
-            # 局部单位向量（km）：n*cos(a) ± t*sin(a)
             mx = -uy * math.cos(a) + (ux if forward else -ux) * math.sin(a)
             my = ux * math.cos(a) + (uy if forward else -uy) * math.sin(a)
             dlat = half * my / 110.57
@@ -364,7 +433,6 @@ def wrap_rings(ring):
         piece = clip_bound(piece, -180.0, False)
         if len(piece) < 4:
             continue
-        # 去重并闭合
         clean = []
         for p in piece:
             q = (round(p[0], 2), round(p[1], 2))
@@ -384,15 +452,24 @@ def wrap_rings(ring):
 
 
 def build():
+    items = collect_items()
     data = {"cats": CATS, "global": [], "cn": []}
     for region in ("global", "cn"):
-        for belt in BELTS[region]:
-            ring = band_ring(belt["line"], belt["width"])
-            pieces = wrap_rings(ring)
+        for belt in items[region]:
+            width = belt["width"] * WIDEN
+            lines = belt.get("lines") or [belt["line"]]
+            pieces = []
+            for ln in lines:
+                pieces += wrap_rings(band_ring(ln, width))
+            # 带轴：洋脊、陆内带窄且分段多，用中心线示意比描边更连贯
+            spines = []
+            for ln in lines:
+                spines.append([[round(lon, 2), round(lat, 2)] for lon, lat in ln])
             data[region].append({
                 "cat": belt["cat"],
                 "name": belt["name"],
                 "polygons": pieces,
+                "spines": spines,
                 "labels": belt.get("labels", []),
             })
     return data
