@@ -1173,22 +1173,30 @@ function allPointRadius(mag, z){
     [[1,0.85],[4,1.0],[7,1.22],[10,1.42],[14,1.6]]);
   return base * zs;
 }
+/* 底图按 360° 重复。找到视口西边界以东的第一个同经度位置。 */
+function firstVisibleLongitude(lon, west){
+  return lon + 360 * Math.ceil((west - lon) / 360);
+}
+
 function drawAllPoints(ctx, size){
   var bounds = map.getBounds();
+  var south = bounds.getSouth() - 2, north = bounds.getNorth() + 2;
+  var west = bounds.getWest() - 2, east = bounds.getEast() + 2;
   var z = map.getZoom();
   var paths = [];
   for (var b=0;b<MAG_BINS.length;b++) paths.push(new Path2D());
   for (var i=0;i<filtered.length;i++){
     var rec = filtered[i];
     var lat=rec[1], lon=rec[2];
-    if (lat < bounds.getSouth()-2 || lat > bounds.getNorth()+2 ||
-        lon < bounds.getWest()-2 || lon > bounds.getEast()+2) continue;
-    var pr = map.project([lon,lat]);
-    var rad = allPointRadius(rec[4], z);
-    var p = paths[magBinIndex(rec[4])];
-    p.moveTo(pr.x + rad, pr.y);   /* 断开 arc 之间的隐式连线 */
-    p.arc(pr.x, pr.y, rad, 0, Math.PI*2);
-    drawnFeatures.push({type:'point', x:pr.x, y:pr.y, r:rad, rec:rec});
+    if (lat < south || lat > north) continue;
+    for (var visibleLon = firstVisibleLongitude(lon, west); visibleLon <= east; visibleLon += 360){
+      var pr = map.project([visibleLon,lat]);
+      var rad = allPointRadius(rec[4], z);
+      var p = paths[magBinIndex(rec[4])];
+      p.moveTo(pr.x + rad, pr.y);   /* 断开 arc 之间的隐式连线 */
+      p.arc(pr.x, pr.y, rad, 0, Math.PI*2);
+      drawnFeatures.push({type:'point', x:pr.x, y:pr.y, r:rad, rec:rec});
+    }
   }
   ctx.globalAlpha = .78;
   for (var k=0;k<paths.length;k++){
@@ -1208,6 +1216,8 @@ function drawOverlay(){
   if (ALL_POINTS_MODE){ drawAllPoints(ctx, size); return; }
 
   var bounds = map.getBounds();
+  var south = bounds.getSouth() - 8, north = bounds.getNorth() + 8;
+  var west = bounds.getWest() - 8, east = bounds.getEast() + 8;
   var cell = CLUSTER_RADIUS;
   var grid = {};
   function gkey(gx,gy){ return gx + ',' + gy; }
@@ -1215,33 +1225,34 @@ function drawOverlay(){
   for (var i=0;i<filtered.length;i++){
     var r = filtered[i];
     var lat = r[1], lon = r[2];
-    if (lat < bounds.getSouth()-8 || lat > bounds.getNorth()+8 ||
-        lon < bounds.getWest()-8 || lon > bounds.getEast()+8) continue;
-    var pr = map.project([lon,lat]);
-    var px = pr.x, py = pr.y;
-    var gx = Math.floor(px/cell), gy = Math.floor(py/cell);
-    var assigned = null;
-    for (var ddx=-1;ddx<=1 && !assigned;ddx++){
-      for (var ddy=-1;ddy<=1;ddy++){
-        var bucket = grid[gkey(gx+ddx,gy+ddy)];
-        if (!bucket) continue;
-        for (var b=0;b<bucket.length;b++){
-          var cl = bucket[b];
-          var ex = px-cl.sx, ey = py-cl.sy;
-          if (ex*ex+ey*ey <= cell*cell){ assigned = cl; break; }
+    if (lat < south || lat > north) continue;
+    for (var visibleLon = firstVisibleLongitude(lon, west); visibleLon <= east; visibleLon += 360){
+      var pr = map.project([visibleLon,lat]);
+      var px = pr.x, py = pr.y;
+      var gx = Math.floor(px/cell), gy = Math.floor(py/cell);
+      var assigned = null;
+      for (var ddx=-1;ddx<=1 && !assigned;ddx++){
+        for (var ddy=-1;ddy<=1;ddy++){
+          var bucket = grid[gkey(gx+ddx,gy+ddy)];
+          if (!bucket) continue;
+          for (var b=0;b<bucket.length;b++){
+            var cl = bucket[b];
+            var ex = px-cl.sx, ey = py-cl.sy;
+            if (ex*ex+ey*ey <= cell*cell){ assigned = cl; break; }
+          }
+          if (assigned) break;
         }
-        if (assigned) break;
       }
-    }
-    if (assigned){
-      assigned.n++;
-      assigned.sx += (px-assigned.sx)/assigned.n;
-      assigned.sy += (py-assigned.sy)/assigned.n;
-      assigned.pts.push(r);
-    } else {
-      var k = gkey(gx,gy);
-      if (!grid[k]) grid[k] = [];
-      grid[k].push({sx:px, sy:py, n:1, pts:[r]});
+      if (assigned){
+        assigned.n++;
+        assigned.sx += (px-assigned.sx)/assigned.n;
+        assigned.sy += (py-assigned.sy)/assigned.n;
+        assigned.pts.push(r);
+      } else {
+        var k = gkey(gx,gy);
+        if (!grid[k]) grid[k] = [];
+        grid[k].push({sx:px, sy:py, n:1, pts:[r]});
+      }
     }
   }
 
