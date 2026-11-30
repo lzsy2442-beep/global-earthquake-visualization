@@ -28,6 +28,7 @@
 - **点选详情**：震级与类型、北京时间/UTC 时间、经纬度、震源深度
 - **统计分析**：ECharts 图表视图 + 可检索地震目录（Top 10）
 - **底图切换**：天地图矢量 / 天地图地形 / 高德
+- **地震带阴影区**：可切换「全球 / 中国 / 隐藏」。全球按《普通地质学》第七章第四节分为环太平洋、地中海—印尼、洋脊、陆内变形四带；我国分为邻近环太平洋、贺兰山—六盘山—龙门山—横断山、西部三带。阴影区可点击查看教材出处与说明，手机端切到「中国」时自动适配范围
 - **全屏地图**：一键铺满整个屏幕，`Esc` 或再点一次退出，进出都会重算画布尺寸
 - **每日自动同步**：GitHub Actions 每天 09:17（北京时间）抓取 USGS 最新地震，提交后由 Cloudflare 自动重新部署；页面加载时并入比内联数据更新的记录，地图下方显示同步条数
 - **站点公告**：首页右上角「公告」入口，有未读公告时显示红点；内容来自 `site/data/notice.json`，用 `scripts/add_notice.py` 追加即可发布
@@ -63,6 +64,7 @@
 │   ├── build_dataset.py       M5 紧凑 JSON
 │   ├── build_m3_pack.py       M3 二进制 Base64 包
 │   ├── build_web.py           网页版：外壳 + 外置数据（M3 分段）
+│   ├── build_belts.py         地震带阴影区几何 → 注入两份模板
 │   ├── add_notice.py          发布站点公告
 │   ├── build_html.py / build_html_allpoints.py / build_html_m3.py
 │   ├── page_template.html / page_template_m3.html
