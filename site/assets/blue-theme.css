@@ -1,0 +1,57 @@
+html[data-ui="blue"]{
+  --ink:#12253b;
+  --paper:#f8fbff;
+  --ground:#e8f0fa;
+  --card:#f8fbff;
+  --bg:#e8f0fa;
+  --line:#ccdced;
+  --text:#172b42;
+  --muted:#435b74;
+  --faint:#536b82;
+  --navy:#12253b;
+  --navy2:#205ea6;
+  --navy3:#163866;
+  --blue:#205ea6;
+  --teal:#205ea6;
+  --teal-light:#4385be;
+}
+
+/* 首页 */
+[data-ui="blue"] .mark,
+[data-ui="blue"] .brand-mark{background:#205ea6}
+[data-ui="blue"] .hero{
+  background:linear-gradient(120deg,#12253b 0%,#163866 100%);
+  border-color:#264d75;
+}
+[data-ui="blue"] .hero h2{color:#f8fbff}
+[data-ui="blue"] .hero h2 em{color:#92bfdb}
+[data-ui="blue"] .hero .lead{color:#dce8f6}
+[data-ui="blue"] .hero .eyebrow{color:#c6ddeb}
+[data-ui="blue"] .hero .dot{background:#92bfdb}
+[data-ui="blue"] .hero-action{background:#e1eceb;color:#12253b}
+[data-ui="blue"] .hero-action:hover{background:#b8dbf3}
+[data-ui="blue"] .hero-map{border-color:#46688b;background:#0e2036;color:#e1edf7}
+[data-ui="blue"] .hero-map figcaption{border-color:#46688b}
+[data-ui="blue"] .stats,
+[data-ui="blue"] .stat{border-color:#527496}
+[data-ui="blue"] .stat b{color:#f8fbff}
+[data-ui="blue"] .stat span{color:#c6ddeb}
+[data-ui="blue"] .card{--accent:#205ea6;--tint:#e1edf9}
+[data-ui="blue"] .card:nth-child(2){--accent:#235385;--tint:#dce7f3}
+[data-ui="blue"] .card:nth-child(3){--accent:#1c6c66;--tint:#ddf1e4}
+
+/* 地图、统计与目录 */
+[data-ui="blue"] .app-header{background:#12253b;border-color:#284969}
+[data-ui="blue"] .app-header h1{color:#f8fbff}
+[data-ui="blue"] .brand-text p,[data-ui="blue"] .header-badge{color:#dbeaf8}
+[data-ui="blue"] .header-badge,
+[data-ui="blue"] .header-filter-btn{background:#1a3859;border-color:#426589;color:#e7f2ff}
+[data-ui="blue"] .chip.active,
+[data-ui="blue"] .tz-toggle button.active,
+[data-ui="blue"] .view-tab.active,
+[data-ui="blue"] .basemap-switch button.active,
+[data-ui="blue"] .belt-switch button.active{background:#205ea6;color:#fff}
+[data-ui="blue"] .map-note{background:#12253bee;color:#f1f7ff}
+[data-ui="blue"] .bn-item.active{background:#dcebf9;color:#1a4f8c}
+[data-ui="blue"] .dl-fill{background:#205ea6}
+[data-ui="blue"] .dl-spin{border-top-color:#205ea6}

@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-ui="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -424,7 +424,74 @@ table.eq-table{width:100%;border-collapse:collapse;min-width:760px;}
   .kpi .k-value{font-size:20px;}
   .brand-text p{font-size:10.5px;}
 }
+
+/* Flexoki 界面配色。震级和地震带使用各自的专题颜色。 */
+:root{
+  --navy:#100f0f;--navy2:#1c1b1a;--navy3:#282726;
+  --teal:#1c6c66;--teal-light:#3aa99f;--amber:#bc5215;
+  --bg:#f2f0e5;--card:#fffcf0;--line:#dad8ce;
+  --text:#282726;--muted:#575653;--faint:#6f6e69;
+  --shadow:none;--shadow-lg:0 10px 28px #100f0f20;
+  --radius:9px;--radius-sm:6px;
+}
+:focus-visible{outline:2px solid #205ea6;outline-offset:3px}
+::selection{background:#bfe8d9}
+.app-header{background:var(--card);border-bottom:1px solid var(--line);box-shadow:none;color:var(--text)}
+.brand-mark{background:#bc5215;box-shadow:none;border-radius:7px}
+.brand-text h1{font-size:18px}
+.brand-text p,.header-badge{color:var(--muted)}
+.header-badge{border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.header-filter-btn{color:var(--text);border:1px solid var(--line);background:var(--bg)}
+.app-main{padding-top:16px}
+.filter-card,.chart-card,.map-wrap,.table-card{border:1px solid var(--line)}
+.filter-card{padding:13px 16px;margin-bottom:12px}
+.field label,.kpi .k-label{font-size:13px;font-weight:650}
+.field input[type=date],.field select,.field input[type=text],.tz-toggle button,.chip,.reset-btn{background:var(--card)}
+.field input:focus,.field select:focus{background:#fffdf7}
+.chip{border-radius:5px}
+.tz-toggle button.active,.chip.active,.view-tab.active{background:var(--navy2);color:var(--card)}
+.kpi-grid{gap:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:12px}
+.kpi{border-radius:0;border-left:1px solid var(--line);padding:13px 15px}
+.kpi:first-child{border-left:0}
+.kpi::after{display:none}
+.kpi .k-value{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums;font-size:27px}
+.kpi.k2 .k-value,.kpi.k3 .k-value{color:#af3029}
+.view-tabs{margin-bottom:10px}
+.view-tab{padding:7px 15px;border-radius:6px}
+.view-tab.active{box-shadow:none}
+.map-note{background:#1c1b1aee;color:#f2f0e5}
+.basemap-switch,.belt-switch,.map-legend,.map-full-btn,.maplibregl-ctrl-group,.maplibregl-popup-content,.pop-body{background:var(--card);border:1px solid var(--line)}
+.belt-switch button,.basemap-switch button{border-radius:5px}
+.belt-switch button.active,.basemap-switch button.active{background:#1c6c66;color:#fffcf0}
+.maplibregl-popup-content{box-shadow:0 10px 28px #100f0f35}
+.pop-head,.sheet-apply{background:var(--navy2)}
+.pop-head .mt{color:#dad8ce}
+.pop-body{border:0}
+.filter-sheet,.bottom-nav,.top-item{background:var(--card)}
+.bn-item{font-size:12px;color:var(--muted)}
+.bn-item.active{color:#1c6c66;background:#ddf1e4;border-radius:6px}
+.data-loader{background:var(--bg);color:var(--ink)}
+.dl-card{padding:26px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.dl-track{background:var(--line)}
+.dl-fill{background:#bc5215}
+.dl-spin{border-color:var(--line);border-top-color:#bc5215}
+.dl-title,.dl-note{color:var(--text)}
+.dl-note a{color:#205ea6}
+@media(max-width:1100px){
+  .kpi:nth-child(3){border-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+}
+@media(max-width:820px){
+  .app-main{padding-top:11px}
+  .brand-text h1{font-size:16px}
+  .kpi-grid{gap:0}
+  .kpi{padding:8px 10px}
+  .kpi .k-value{font-size:23px}
+  .map-wrap{height:calc(100svh - 350px)}
+  .bottom-nav{gap:5px}
+}
 </style>
+<link rel="stylesheet" href="assets/blue-theme.css">
 </head>
 <body>
 
