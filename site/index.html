@@ -20,7 +20,7 @@
   "name": "1995 年至今的全球地震活动可视化数据集",
   "description": "基于 USGS FDSN Event Web Service 的全球地震目录，含 M3.0+ 与 M5.0+ 两套数据集。",
   "url": "https://earthquakevisualization.top/",
-  "temporalCoverage": "1995-01-01/2026-11-30",
+  "temporalCoverage": "1995-01-01/2026-12-01",
   "spatialCoverage": "全球",
   "creator": {"@type": "Organization", "name": "USGS"},
   "license": "https://earthquake.usgs.gov/about/legal/"
@@ -213,7 +213,7 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
       </figure>
     </div>
     <div class="stats">
-      <div class="stat"><b data-stat="m3">605,641</b><span>M3.0+ 事件</span></div>
+      <div class="stat"><b data-stat="m3">605,704</b><span>M3.0+ 事件</span></div>
       <div class="stat"><b data-stat="span">31.9 年</b><span>时间跨度</span></div>
       <div class="stat"><b data-stat="maxmag">9.1</b><span>最大震级</span></div>
       <div class="stat"><b data-stat="m7">482</b><span>M7.0+ 事件</span></div>
@@ -259,8 +259,8 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
         <h3>数据与方法</h3>
         <p><b>数据源</b>：USGS FDSN Event Web Service（<a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener" style="color:#1798a8">earthquake.usgs.gov</a>），分批获取历史记录，并合并、去重后续同步的地震事件。</p>
         <ul>
-          <li>时间范围：<span data-stat="range">1995-01-01 至 2026-11-30</span>（UTC，按事件发生日期），视图可切换为北京时间</li>
-          <li><b>时效性</b>：计划于北京时间每日 00:00、08:00 和 16:00 同步 USGS 目录，每周自动归档。最近同步于 <span data-stat="synced">2026-11-30 20:24</span>（北京时间）</li>
+          <li>时间范围：<span data-stat="range">1995-01-01 至 2026-12-01</span>（UTC，按事件发生日期），视图可切换为北京时间</li>
+          <li><b>时效性</b>：计划于北京时间每日 00:00、08:00 和 16:00 同步 USGS 目录，每周自动归档。最近同步于 <span data-stat="synced">2026-12-01 20:25</span>（北京时间）</li>
           <li>震级下限：分别构建 M5.0+ 与 M3.0+ 两套数据集</li>
           <li>底图：天地图（矢量 / 地形）与高德，均为国内可访问服务</li>
           <li>渲染：MapLibre GL + 主线程 Canvas 叠加层（规避移动端 GeoJSON Worker 挂起）</li>
