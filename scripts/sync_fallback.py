@@ -14,14 +14,14 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://earthquakevisualization.top"
 DATASETS = ("site/data/recent-m5.json", "site/data/recent-m3.json")
+BEIJING = timezone(timedelta(hours=8))
 
 
 def due_sync(now):
-    # Subtract the two-hour grace period before finding the latest UTC slot.
-    eligible = now.astimezone(timezone.utc) - timedelta(hours=2, minutes=17)
-    return eligible.replace(
-        hour=eligible.hour // 8 * 8, minute=17, second=0, microsecond=0
-    )
+    # Each fallback check is at :35 Beijing time, 18 minutes after the primary.
+    eligible = now.astimezone(BEIJING) - timedelta(minutes=35)
+    slot = eligible.replace(hour=eligible.hour // 12 * 12, minute=17, second=0, microsecond=0)
+    return slot.astimezone(timezone.utc)
 
 
 def latest_updates(read_dataset, slot):
