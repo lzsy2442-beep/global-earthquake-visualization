@@ -61,12 +61,18 @@ def repair(slot):
                 print("Remote main already has the required data. Deployment may still be pending.")
                 return
 
-            for script in ("fetch_recent.py", "update_homepage.py"):
-                subprocess.run([sys.executable, "scripts/" + script], cwd=checkout, check=True)
+            for command in (
+                ("scripts/fetch_recent.py",),
+                ("scripts/build_web.py", "--prune"),
+                ("scripts/update_homepage.py",),
+            ):
+                subprocess.run([sys.executable, *command], cwd=checkout, check=True)
             if not latest_updates(stored_dataset, slot):
                 raise RuntimeError("The refresh did not update both earthquake datasets.")
 
-            git(checkout, "add", "--", *DATASETS, "site/index.html")
+            git(checkout, "add", "--", "site/data", "site/index.html",
+                "site/m5-cluster.html", "site/m5-points.html", "site/m3-points.html",
+                "site/download/eqviz-m5-cluster-offline.html")
             git(checkout, "-c", "user.name=Earthquake Sync",
                 "-c", "user.email=earthquake-sync@users.noreply.github.com",
                 "commit", "-m", "data: recover missed earthquake sync")

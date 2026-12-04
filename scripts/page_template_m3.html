@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230e2a47'/%3E%3Cpath d='M2 12h3l2.5-6 4 12 2.5-7 2 3H22' fill='none' stroke='%2335b6c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<title>全球地震活动汇编（1995–2026 · M3.0+）</title>
+<title>全球地震活动汇编（近 30 年 · M3.0+）</title>
 <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
@@ -517,7 +517,7 @@ table.eq-table{width:100%;border-collapse:collapse;min-width:760px;}
     </div>
     <div class="brand-text">
       <h1>全球地震活动汇编</h1>
-      <p>1995–2026 年 · 震级 M3.0 及以上 · 数据来源 USGS</p>
+      <p>近 30 年 · 震级 M3.0 及以上 · 数据来源 USGS</p>
     </div>
   </div>
   <span class="header-badge" id="headerRange"></span>
@@ -999,7 +999,7 @@ var EQ_PACK = __EQ_DATA__;
 var M3_META = __M3_META__;
 /* 网页版外置数据地址；离线版为空字符串 */
 var DATA_URL = "__DATA_URL__";
-/* 历史分段数据（1995–N 年），按需加载；离线版为空字符串 */
+/* 保留期内的较早数据按需加载；离线版为空字符串 */
 var ARCHIVE_URL = "__ARCHIVE_URL__";
 var ARCHIVE_LABEL = "__ARCHIVE_LABEL__";
 function decodeEq(p){
@@ -1034,7 +1034,7 @@ var EQ_DATA = EQ_PACK ? decodeEq(EQ_PACK) : null;
 var ALL_POINTS_MODE = __ALL_POINTS_MODE__;
 /* 记录: [t_ms, lat, lon, depth_km, mag, magType, en, zh] */
 
-var DATA_MIN = EQ_DATA ? EQ_DATA[0][0] : Date.UTC(1995,0,1);
+var DATA_MIN = EQ_DATA ? EQ_DATA[0][0] : null;
 var DATA_MAX = EQ_DATA ? EQ_DATA[EQ_DATA.length - 1][0] : Date.now();
 var MAG_BINS = [
   {lo:3.0, hi:4.0, color:'#2a9d8f', label:'3.0 – 3.9'},

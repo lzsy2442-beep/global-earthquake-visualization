@@ -19,6 +19,7 @@ M3 数据按「近 N 年 / 更早历史」切成两段：
   site/data/m3-archive.bin     N 年以前的原始二进制
 """
 import argparse
+from bisect import bisect_left
 import os
 import json
 import base64
@@ -31,9 +32,11 @@ SITE = os.path.join(BASE, "site")
 DATA = os.path.join(BASE, "data")
 OUTDATA = os.path.join(SITE, "data")
 ARCHIVE_STATE = os.path.join(OUTDATA, "archive-state.json")
+OFFLINE_M5 = os.path.join(SITE, "download", "eqviz-m5-cluster-offline.html")
 
 RECENT_YEARS = 5          # 默认加载最近多少年
 YEAR_MS = 365.2425 * 86400 * 1000
+RETENTION_YEARS = 30
 
 
 def read_text(path):
@@ -43,6 +46,15 @@ def read_text(path):
 
 def record_time(rec):
     return int.from_bytes(rec[0:4], "little") + int.from_bytes(rec[4:6], "little") * 4294967296
+
+
+def retention_cutoff(now=None):
+    today = (now or datetime.datetime.now(datetime.UTC)).astimezone(datetime.UTC).date()
+    year = today.year - RETENTION_YEARS
+    # 闰日向前推 30 年时，使用目标年份二月的最后一天。
+    day = min(today.day, 28) if today.month == 2 else today.day
+    first = today.replace(year=year, day=day)
+    return int(datetime.datetime.combine(first, datetime.time(), datetime.UTC).timestamp() * 1000)
 
 
 def split_bin(raw, stride, cutoff_ms):
@@ -94,14 +106,41 @@ def read_site_baseline():
     return m5_rows, raw, meta
 
 
-def write_site(m5_rows, raw, meta, m5_text=None):
+def write_offline_m5(tpl, m5_rows):
+    snapshot = m5_rows
+    recent_path = os.path.join(OUTDATA, "recent-m5.json")
+    if os.path.exists(recent_path):
+        recent = json.loads(read_text(recent_path))["events"]
+        snapshot = m5_rows + [row for row in recent if row[0] > m5_rows[-1][0]]
+    data = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    theme = read_text(os.path.join(SITE, "assets", "blue-theme.css"))
+    tpl = tpl.replace('<link rel="stylesheet" href="assets/blue-theme.css">', f"<style>{theme}</style>")
+    html = render(tpl.replace("__EQ_DATA__", data), "", False)
+    with open(OFFLINE_M5, "w", encoding="utf-8", newline="\n") as f:
+        f.write(html)
+
+
+def write_site(m5_rows, raw, meta, *, cutoff_ms=None):
+    if cutoff_ms is None:
+        cutoff_ms = retention_cutoff()
+    stride = meta["stride"]
+    first_m5 = bisect_left(m5_rows, cutoff_ms, key=lambda row: row[0])
+    first_m3 = bisect_left(
+        range(0, len(raw), stride), cutoff_ms,
+        key=lambda offset: record_time(raw[offset:offset + stride]),
+    )
+    m5_rows = m5_rows[first_m5:]
+    raw = raw[first_m3 * stride:]
+    if not m5_rows or not raw:
+        raise ValueError("保留期内的数据不能为空")
+    if first_m5 or first_m3:
+        print(f"移除超过 30 年的记录：M5 {first_m5} 条，M3 {first_m3} 条")
     os.makedirs(OUTDATA, exist_ok=True)
 
     tpl_m5 = read_text(os.path.join(BASE, "scripts", "page_template.html"))
     tpl_m3 = read_text(os.path.join(BASE, "scripts", "page_template_m3.html"))
 
-    if m5_text is None:
-        m5_text = json.dumps(m5_rows, ensure_ascii=False, separators=(",", ":"))
+    m5_text = json.dumps(m5_rows, ensure_ascii=False, separators=(",", ":"))
     n_m5 = len(m5_rows)
     m5_max = m5_rows[-1][0]
     m5_min = m5_rows[0][0]
@@ -111,7 +150,6 @@ def write_site(m5_rows, raw, meta, m5_text=None):
         f.write(m5_text)
 
     # M3 按时间切成「近 N 年 / 更早」
-    stride = meta["stride"]
     n_all = len(raw) // stride
     max_t = record_time(raw[(n_all - 1) * stride:(n_all - 1) * stride + stride])
     min_t = record_time(raw[0:stride])
@@ -132,7 +170,10 @@ def write_site(m5_rows, raw, meta, m5_text=None):
     n_old = len(older) // stride
     year_recent = datetime.datetime.fromtimestamp(cutoff_ms / 1000, datetime.UTC).year
     year_min = datetime.datetime.fromtimestamp(min_t / 1000, datetime.UTC).year
-    label = "加载 %d–%d 完整历史（约 %.1f MB）" % (year_min, year_recent - 1, len(older) / 1048576.0)
+    label = ""
+    if older:
+        year_old_max = datetime.datetime.fromtimestamp(record_time(older[-stride:]) / 1000, datetime.UTC).year
+        label = "加载 %d–%d 历史记录（约 %.1f MB）" % (year_min, year_old_max, len(older) / 1048576.0)
 
     meta = {**meta, "n": n_all}
 
@@ -149,7 +190,9 @@ def write_site(m5_rows, raw, meta, m5_text=None):
     # 数据 URL 带内容指纹：格式或内容一变就换 URL，避免旧缓存被新页面按新格式解析
     m5_url = "/data/eq-m5.json?v=" + file_ver(os.path.join(OUTDATA, "eq-m5.json"))
     recent_url = "/data/m3-recent.bin?v=" + file_ver(os.path.join(OUTDATA, "m3-recent.bin"))
-    archive_url = "/data/m3-archive.bin?v=" + file_ver(os.path.join(OUTDATA, "m3-archive.bin"))
+    archive_url = ""
+    if older:
+        archive_url = "/data/m3-archive.bin?v=" + file_ver(os.path.join(OUTDATA, "m3-archive.bin"))
 
     jobs = [
         ("m5-cluster.html", tpl_m5, m5_url, False, None, "", ""),
@@ -163,6 +206,7 @@ def write_site(m5_rows, raw, meta, m5_text=None):
             f.write(html)
         print("%-18s %7.1f KB" % (name, os.path.getsize(path) / 1024.0))
 
+    write_offline_m5(tpl_m5, m5_rows)
     print("%-18s %7.1f MB  (%d 条)" % ("data/eq-m5.json", os.path.getsize(os.path.join(OUTDATA, "eq-m5.json")) / 1048576.0, n_m5))
     print("%-18s %7.1f MB  (%d 条，%d 年起)" % ("data/m3-recent.bin", len(recent) / 1048576.0, n_recent, year_recent))
     print("%-18s %7.1f MB  (%d 条)" % ("data/m3-archive.bin", len(older) / 1048576.0, n_old))
@@ -171,8 +215,16 @@ def write_site(m5_rows, raw, meta, m5_text=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--from-source", action="store_true", help="从本机全量源数据重建网页版")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--from-source", action="store_true", help="从本机全量源数据重建网页版")
+    mode.add_argument("--prune", action="store_true", help="仅在发布的基线含过期数据时重建")
     args = parser.parse_args()
+    if args.prune:
+        cutoff_ms = retention_cutoff()
+        stats = json.loads(read_text(os.path.join(OUTDATA, "stats.json")))
+        if min(stats[key]["min"] for key in ("m3", "m5")) < cutoff_ms:
+            write_site(*read_site_baseline(), cutoff_ms=cutoff_ms)
+        return
     archived = os.path.exists(ARCHIVE_STATE)
     if archived and not args.from_source:
         # 模板重建沿用已归档基线，避免用本机旧原始数据覆盖线上历史。
@@ -188,7 +240,7 @@ def main():
         if (m5_rows[-1][0] < site_m5[-1][0]
                 or record_time(raw[-pack["stride"]:]) < record_time(site_m3[-site_meta["stride"]:])):
             parser.error("本机源数据早于已归档基线，请先补齐源数据")
-    write_site(m5_rows, raw, pack, m5_text)
+    write_site(m5_rows, raw, pack)
 
 
 if __name__ == "__main__":

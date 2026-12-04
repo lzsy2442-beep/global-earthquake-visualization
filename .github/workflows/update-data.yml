@@ -37,13 +37,14 @@ jobs:
       - name: 抓取并合并 USGS 最新数据
         run: |
           python scripts/fetch_recent.py
+          python scripts/build_web.py --prune
           python scripts/update_homepage.py
 
       - name: 发布最近地震数据
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/recent-m5.json site/data/recent-m3.json site/index.html
+          git add site/data site/index.html site/m5-cluster.html site/m5-points.html site/m3-points.html site/download/eqviz-m5-cluster-offline.html
           if git diff --staged --quiet; then
             echo "数据没有变化，跳过提交"
           else
@@ -58,7 +59,7 @@ jobs:
 
       - name: 发布历史数据、统计及页面
         run: |
-          git add site/data site/index.html site/m5-cluster.html site/m5-points.html site/m3-points.html
+          git add site/data site/index.html site/m5-cluster.html site/m5-points.html site/m3-points.html site/download/eqviz-m5-cluster-offline.html
           if git diff --staged --quiet; then
             echo "历史数据没有变化，跳过提交"
           else

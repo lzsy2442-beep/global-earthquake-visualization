@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>全球地震可视化 · 1995 年至今的全球地震活动交互地图</title>
-<meta name="description" content="基于美国地质调查局（USGS）公开地震目录的交互式可视化：1995 年至今全球地震记录，支持时间、震级、深度筛选与统计分析。">
+<title>全球地震可视化 · 近 30 年的全球地震活动交互地图</title>
+<meta name="description" content="基于美国地质调查局（USGS）公开地震目录的交互式可视化，提供近 30 年全球地震记录，支持时间、震级、深度筛选与统计分析。">
 <meta name="keywords" content="地震,全球地震,USGS,地震可视化,地震分布图,地震目录,板块构造">
 <link rel="canonical" href="https://earthquakevisualization.top/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="全球地震可视化">
-<meta property="og:title" content="全球地震可视化 · 1995 年至今">
+<meta property="og:title" content="全球地震可视化 · 近 30 年">
 <meta property="og:description" content="全球地震活动交互地图：时间、震级、深度多维筛选，含统计分析与地震目录。">
 <meta property="og:url" content="https://earthquakevisualization.top/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230e2a47'/%3E%3Cpath d='M2 12h3l2.5-6 4 12 2.5-7 2 3H22' fill='none' stroke='%2335b6c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -17,10 +17,10 @@
 {
   "@context": "https://schema.org",
   "@type": "Dataset",
-  "name": "1995 年至今的全球地震活动可视化数据集",
+  "name": "近 30 年的全球地震活动可视化数据集",
   "description": "基于 USGS FDSN Event Web Service 的全球地震目录，含 M3.0+ 与 M5.0+ 两套数据集。",
   "url": "https://earthquakevisualization.top/",
-  "temporalCoverage": "1995-01-01/2026-12-04",
+  "temporalCoverage": "1996-12-04/2026-12-04",
   "spatialCoverage": "全球",
   "creator": {"@type": "Organization", "name": "USGS"},
   "license": "https://earthquake.usgs.gov/about/legal/"
@@ -183,7 +183,7 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
     </div>
     <div class="brand">
       <h1>全球地震可视化</h1>
-      <p>USGS 地震目录 · 1995 年至今</p>
+      <p>USGS 地震目录 · 近 30 年</p>
     </div>
     <button class="notice-btn" id="noticeBtn" aria-haspopup="dialog" aria-controls="noticeModal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>
@@ -204,7 +204,7 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
       <div>
         <span class="eyebrow"><i class="dot"></i>每日三次同步 USGS 地震目录</span>
         <h2>全球地震<br><em>活动图谱</em></h2>
-        <p class="lead">探索 1995 年以来的全球地震。按时间、震级、深度或地区筛选，从地图查看震中分布与主要地震带。</p>
+        <p class="lead">探索近 30 年的全球地震。按时间、震级、深度或地区筛选，从地图查看震中分布与主要地震带。</p>
         <a class="hero-action" href="#views">选择地图视图</a>
       </div>
       <figure class="hero-map">
@@ -213,10 +213,10 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
       </figure>
     </div>
     <div class="stats">
-      <div class="stat"><b data-stat="m3">605,854</b><span>M3.0+ 事件</span></div>
-      <div class="stat"><b data-stat="span">31.9 年</b><span>时间跨度</span></div>
+      <div class="stat"><b data-stat="m3">576,816</b><span>M3.0+ 事件</span></div>
+      <div class="stat"><b data-stat="span">30.0 年</b><span>时间跨度</span></div>
       <div class="stat"><b data-stat="maxmag">9.1</b><span>最大震级</span></div>
-      <div class="stat"><b data-stat="m7">482</b><span>M7.0+ 事件</span></div>
+      <div class="stat"><b data-stat="m7">447</b><span>M7.0+ 事件</span></div>
     </div>
   </div>
 </section>
@@ -233,7 +233,7 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
         <span class="badge">M5.0+</span>
         <h4>全球 5 级以上地震汇编</h4>
         <p>屏幕空间聚类，放大到一定层级后自动拆分为单点。适合总览全球强震带的分布格局。</p>
-        <div class="meta"><span><b data-stat="m5">54,804</b> 条</span><span>主数据 <b data-stat="size5">6.86</b> MB</span></div>
+        <div class="meta"><span><b data-stat="m5">52,018</b> 条</span><span>主数据 <b data-stat="size5">6.50</b> MB</span></div>
         <div class="enter"><span>进入聚类视图</span></div>
       </a>
 
@@ -241,15 +241,15 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
         <span class="badge b2">M5.0+ 全点状</span>
         <h4>5 级以上地震点状图</h4>
         <p>不做聚合，每一个弧圈代表一次地震，按震级分桶绘制并保证高震级始终在最上层。</p>
-        <div class="meta"><span><b data-stat="m5">54,804</b> 条</span><span>主数据 <b data-stat="size5">6.86</b> MB</span></div>
+        <div class="meta"><span><b data-stat="m5">52,018</b> 条</span><span>主数据 <b data-stat="size5">6.50</b> MB</span></div>
         <div class="enter"><span>进入点状视图</span></div>
       </a>
 
       <a class="card" href="m3-points.html">
         <span class="badge b3">M3.0+ 全量</span>
         <h4>3 级以上地震点状图</h4>
-        <p>加载近 5 年记录后，可按需查看完整历史，可看到大量中小地震填补出的板块边界细节。</p>
-        <div class="meta"><span><b data-stat="m3">605,854</b> 条</span><span>近 5 年 <b data-stat="size3">1.98</b> MB</span></div>
+        <p>默认加载近 5 年记录，可按需加载保留期内更早的地震，查看板块边界细节。</p>
+        <div class="meta"><span><b data-stat="m3">576,816</b> 条</span><span>近 5 年 <b data-stat="size3">1.98</b> MB</span></div>
         <div class="enter"><span>进入全量视图</span></div>
       </a>
     </div>
@@ -259,7 +259,7 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
         <h3>数据与方法</h3>
         <p><b>数据源</b>：USGS FDSN Event Web Service（<a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener" style="color:#1798a8">earthquake.usgs.gov</a>），分批获取历史记录，并合并、去重后续同步的地震事件。</p>
         <ul>
-          <li>时间范围：<span data-stat="range">1995-01-01 至 2026-12-04</span>（UTC，按事件发生日期），视图可切换为北京时间</li>
+          <li>时间范围：<span data-stat="range">1996-12-04 至 2026-12-04</span>（UTC，按事件发生日期），滚动保留近 30 年；视图可切换为北京时间</li>
           <li><b>时效性</b>：计划于北京时间每日 00:17、08:17 和 16:17 同步 USGS 目录，每周自动归档。最近同步于 <span data-stat="synced">2026-12-04 10:20</span>（北京时间）</li>
           <li>震级下限：分别构建 M5.0+ 与 M3.0+ 两套数据集</li>
           <li>底图：天地图（矢量 / 地形）与高德，均为国内可访问服务</li>
@@ -284,7 +284,7 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
     <div>数据：<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> · 底图：天地图 / 高德 · 仅供教学科研</div>
   </div>
   <div class="wrap">
-    <div class="dl">离线单文件版（断网可用，适合课堂分发）：<a href="download/eqviz-m5-cluster-offline.html" download>M5 聚类版 <span data-stat="offline">7.01</span> MB</a></div>
+    <div class="dl">离线单文件版（断网可用，适合课堂分发）：<a href="download/eqviz-m5-cluster-offline.html" download>M5 聚类版 <span data-stat="offline">6.67</span> MB</a></div>
   </div>
 </footer>
 

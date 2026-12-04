@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from place_translate import translate_place  # noqa: E402
 from regions import region_of, region_cn  # noqa: E402
+from build_web import retention_cutoff  # noqa: E402
 
 USGS = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 KEEP_DAYS = 30          # 滚动保留天数
@@ -158,7 +159,8 @@ def run(target):
     stats = os.path.join(OUT_DIR, "stats.json")
     with open(stats, encoding="utf-8") as f:
         baseline_end = json.load(f)[target["key"]]["max"]
-    events = merge(existing, fresh, min(cutoff, baseline_end + 1))
+    earliest_retained = retention_cutoff(datetime.fromtimestamp(now_ms / 1000, timezone.utc))
+    events = merge(existing, fresh, max(earliest_retained, min(cutoff, baseline_end + 1)))
 
     os.makedirs(OUT_DIR, exist_ok=True)
     pack = {
