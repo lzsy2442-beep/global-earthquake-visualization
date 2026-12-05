@@ -33,10 +33,11 @@ def main():
 
     first = datetime.fromtimestamp(start / 1000, timezone.utc).date()
     last = datetime.fromtimestamp(end / 1000, timezone.utc).date()
+    span_years = f"{(last - first).days / 365.2425:.1f}".removesuffix(".0")
     beijing = timezone(timedelta(hours=8))
     values.update(
         maxmag=f"{max_mag:.1f}", m7=f"{m7:,}",
-        span=f"{(last - first).days / 365.2425:.1f} 年",
+        span=f"{span_years}年",
         range=f"{first} 至 {last}",
         synced=datetime.fromtimestamp(max(sync_times) / 1000, beijing).strftime("%Y-%m-%d %H:%M"),
     )
