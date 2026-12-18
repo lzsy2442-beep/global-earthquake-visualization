@@ -19,12 +19,14 @@ M3 数据按「近 N 年 / 更早历史」切成两段：
   site/data/m3-archive.bin     N 年以前的原始二进制
 """
 import argparse
+from pathlib import Path
 from bisect import bisect_left
 import os
 import json
 import base64
 import datetime
 import hashlib
+from html import escape
 import re
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,7 +34,7 @@ SITE = os.path.join(BASE, "site")
 DATA = os.path.join(BASE, "data")
 OUTDATA = os.path.join(SITE, "data")
 ARCHIVE_STATE = os.path.join(OUTDATA, "archive-state.json")
-OFFLINE_M5 = os.path.join(SITE, "download", "eqviz-m5-cluster-offline.html")
+ASSETS = Path(BASE) / "scripts" / "offline_assets"
 
 RECENT_YEARS = 5          # 默认加载最近多少年
 YEAR_MS = 365.2425 * 86400 * 1000
@@ -106,18 +108,89 @@ def read_site_baseline():
     return m5_rows, raw, meta
 
 
-def write_offline_m5(tpl, m5_rows):
-    snapshot = m5_rows
-    recent_path = os.path.join(OUTDATA, "recent-m5.json")
-    if os.path.exists(recent_path):
-        recent = json.loads(read_text(recent_path))["events"]
-        snapshot = m5_rows + [row for row in recent if row[0] > m5_rows[-1][0]]
-    data = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    theme = read_text(os.path.join(SITE, "assets", "blue-theme.css"))
-    tpl = tpl.replace('<link rel="stylesheet" href="assets/blue-theme.css">', f"<style>{theme}</style>")
-    html = render(tpl.replace("__EQ_DATA__", data), "", False)
-    with open(OFFLINE_M5, "w", encoding="utf-8", newline="\n") as f:
-        f.write(html)
+def inline_json(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def offline_template(filename):
+    tpl = read_text(Path(BASE) / "scripts" / filename)
+    tpl = re.sub(r'<link [^>]*href="https://miaoda\.feishu\.cn[^>]+>', "", tpl)
+    tpl = re.sub(r' *<div class="basemap-switch".*?</div>', "", tpl, flags=re.S)
+    tpl = tpl.replace("（2026 年为截至 11 月 22 日）", "")
+    tpl = tpl.replace("；2026 年数据截至 2026-11-22", "")
+    if filename == "page_template_m3.html":
+        tpl = tpl.replace("mag ≥ 5.0", "mag ≥ 3.0")
+        tpl = tpl.replace("  loadRecent();\n", "")
+        tpl = tpl.replace("decodeEq(EQ_PACK) : null", "decodeEq(EQ_PACK).concat(EQ_PACK.recent) : null")
+    # 离线版使用 Natural Earth 1:110m 陆地轮廓，保留原有地震带图层。
+    start = tpl.index("var TDT_TK")
+    end = tpl.index("  sources['seismic-belts']", start)
+    land = inline_json(json.loads(read_text(ASSETS / "ne_110m_land.geojson")))
+    tpl = tpl[:start] + """
+var map;
+function buildStyle(){
+  var sources = {land:{type:'geojson', attribution:'Natural Earth', data:""" + land + """}};
+  var layers = [
+    {id:'sea', type:'background', paint:{'background-color':'#cfe5f3'}},
+    {id:'land', type:'fill', source:'land', paint:{'fill-color':'#f7f5eb'}},
+    {id:'coast', type:'line', source:'land', paint:{'line-color':'#83a5b7','line-width':0.8}}
+  ];
+""" + tpl[end:]
+    if "  loadRecent();\n" in tpl or (filename == "page_template_m3.html" and "concat(EQ_PACK.recent)" not in tpl):
+        raise ValueError("离线数据入口与页面模板不匹配")
+    return tpl
+
+
+def embed_assets(html):
+    css = read_text(ASSETS / "maplibre-gl.css")
+    theme = read_text(Path(SITE) / "assets" / "blue-theme.css")
+    html = html.replace('<link rel="stylesheet" href="assets/blue-theme.css">', f"<style>{theme}</style>")
+    html = re.sub(r'<link rel="stylesheet" href="https://[^"]+/maplibre-gl.css">', lambda _: f"<style>{css}</style>", html)
+    for name in ("maplibre-gl", "echarts"):
+        script = read_text(ASSETS / (name + (".js" if name == "maplibre-gl" else ".min.js")))
+        script = re.sub(r"(?i)</script", lambda _: r"<\/script", script)
+        pattern = rf'<script src="https://[^"]+/{name}\.min\.js"></script>'
+        html, count = re.subn(pattern, lambda _: f"<script>{script}</script>", html)
+        if count != 1:
+            raise ValueError(f"离线依赖未匹配: {name}")
+    notices = ("maplibre-gl-LICENSE.txt", "echarts-NOTICE", "echarts-LICENSE")
+    licenses = "\n".join(read_text(ASSETS / name) for name in notices)
+    body, closing, tail = html.rpartition("</body>")
+    return body + f"<pre hidden>{escape(licenses)}</pre>\n" + closing + tail
+
+
+def refresh_offline_maps():
+    write_offline_maps(*read_site_baseline())
+
+
+def write_offline_maps(m5_rows, raw, meta):
+    directory = Path(SITE) / "download"
+    directory.mkdir(exist_ok=True)
+    for key, last, filename in (
+        ("m5", m5_rows[-1][0], "page_template.html"),
+        ("m3", record_time(raw[-meta["stride"]:]), "page_template_m3.html"),
+    ):
+        path = Path(OUTDATA) / f"recent-{key}.json"
+        pack = json.loads(read_text(path)) if path.exists() else {"events": [], "updated": last}
+        recent = [row for row in pack["events"] if row[0] > last]
+        if key == "m3":
+            snapshot = dict(meta, b=base64.b64encode(raw).decode("ascii"), recent=recent)
+        else:
+            snapshot = m5_rows + recent
+        tpl = offline_template(filename)
+        updated = int(pack["updated"])
+        tpl = tpl.replace("</head>", f'<meta name="eqviz-snapshot" content="{updated}">\n</head>')
+        tpl = tpl.replace("  initMap();", f"""  document.getElementById('freshText').textContent =
+    '离线快照 · ' + fmtFreshTime({updated}) + '（北京时间） · 简化海岸线 · Natural Earth';
+  document.getElementById('freshLine').classList.add('on');
+  initMap();""")
+        tpl = tpl.replace("__EQ_DATA__", inline_json(snapshot)).replace("__M3_META__", "null")
+        for mode in (("cluster", "points") if key == "m5" else ("points",)):
+            html = render(tpl, "", mode == "points")
+            label = "聚类" if mode == "cluster" else "点状"
+            html = html.replace("</title>", f" · {label}离线版</title>")
+            output = directory / f"eqviz-{key}-{mode}-offline.html"
+            output.write_text(embed_assets(html), encoding="utf-8", newline="\n")
 
 
 def write_site(m5_rows, raw, meta, *, cutoff_ms=None):
@@ -206,7 +279,7 @@ def write_site(m5_rows, raw, meta, *, cutoff_ms=None):
             f.write(html)
         print("%-18s %7.1f KB" % (name, os.path.getsize(path) / 1024.0))
 
-    write_offline_m5(tpl_m5, m5_rows)
+    write_offline_maps(m5_rows, raw, meta)
     print("%-18s %7.1f MB  (%d 条)" % ("data/eq-m5.json", os.path.getsize(os.path.join(OUTDATA, "eq-m5.json")) / 1048576.0, n_m5))
     print("%-18s %7.1f MB  (%d 条，%d 年起)" % ("data/m3-recent.bin", len(recent) / 1048576.0, n_recent, year_recent))
     print("%-18s %7.1f MB  (%d 条)" % ("data/m3-archive.bin", len(older) / 1048576.0, n_old))

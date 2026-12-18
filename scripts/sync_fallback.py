@@ -72,7 +72,7 @@ def repair(slot):
 
             git(checkout, "add", "--", "site/data", "site/index.html",
                 "site/m5-cluster.html", "site/m5-points.html", "site/m3-points.html",
-                "site/download/eqviz-m5-cluster-offline.html")
+                "site/download/eqviz-*-offline.html")
             git(checkout, "-c", "user.name=Earthquake Sync",
                 "-c", "user.email=earthquake-sync@users.noreply.github.com",
                 "commit", "-m", "data: recover missed earthquake sync")

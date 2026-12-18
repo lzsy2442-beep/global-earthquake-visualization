@@ -4,6 +4,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from build_web import refresh_offline_maps
+
 SITE = Path(__file__).resolve().parents[1] / "site"
 DATA = SITE / "data"
 
@@ -13,6 +15,7 @@ def read(name):
 
 
 def main():
+    refresh_offline_maps()
     stats = read("stats.json")
     start = min(stats[k]["min"] for k in ("m3", "m5"))
     end = max(stats[k]["max"] for k in ("m3", "m5"))
@@ -42,7 +45,9 @@ def main():
         synced=datetime.fromtimestamp(max(sync_times) / 1000, beijing).strftime("%Y-%m-%d %H:%M"),
     )
     for key, path in (("size3", DATA / "m3-recent.bin"), ("size5", DATA / "eq-m5.json"),
-                      ("offline", SITE / "download/eqviz-m5-cluster-offline.html")):
+                      ("offline", SITE / "download/eqviz-m5-cluster-offline.html"),
+                      ("offline5points", SITE / "download/eqviz-m5-points-offline.html"),
+                      ("offline3points", SITE / "download/eqviz-m3-points-offline.html")):
         values[key] = f"{path.stat().st_size / 1048576:.2f}"
 
     page = SITE / "index.html"

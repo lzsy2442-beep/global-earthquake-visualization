@@ -95,6 +95,7 @@ main{padding:36px 0 52px}
 .warn{border-top:3px solid #ad8301}
 footer{background:var(--paper);border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:18px 0 23px}
 .fl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+footer .dl a{display:inline-block;white-space:nowrap;margin:4px 18px 4px 0}
 footer .dl{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 /* 公告 */
@@ -284,7 +285,12 @@ footer a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
     <div>数据：<a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> · 底图：天地图 / 高德 · 仅供教学科研</div>
   </div>
   <div class="wrap">
-    <div class="dl">离线单文件版（断网可用，适合课堂分发）：<a href="download/eqviz-m5-cluster-offline.html" download>M5 聚类版 <span data-stat="offline">6.67</span> MB</a></div>
+    <div class="dl">
+      <div>离线地图下载 · 单个 HTML 文件，含近 30 年数据和简化海岸线</div>
+      <a href="download/eqviz-m5-cluster-offline.html" download="eqviz-m5-cluster-offline.html">M5.0+ 聚类版 <span data-stat="offline">8.63</span> MB</a>
+      <a href="download/eqviz-m5-points-offline.html" download="eqviz-m5-points-offline.html">M5.0+ 点状版 <span data-stat="offline5points">8.63</span> MB</a>
+      <a href="download/eqviz-m3-points-offline.html" download="eqviz-m3-points-offline.html">M3.0+ 点状版 <span data-stat="offline3points">16.82</span> MB</a>
+    </div>
   </div>
 </footer>
 

@@ -12,6 +12,11 @@
 /
   Cache-Control: public, max-age=300, must-revalidate
 
+/download/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Disposition: attachment
+
 # 主数据集：一周（文件名固定，不能 immutable，否则重建后用户拿不到新版）
 /data/*.json
   Cache-Control: public, max-age=604800
