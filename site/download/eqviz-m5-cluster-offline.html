@@ -231,25 +231,6 @@ b,strong{font-weight:700;}
 @supports (height: 100dvh){
   .map-wrap.fs{height:100dvh!important;}
 }
-/* 数据加载遮罩 */
-.data-loader{
-  display:none;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,#0b2440,#143a5e 60%,#1d4e7a);color:#fff;transition:opacity .3s;
-}
-.data-loader.on{display:flex;}
-.data-loader.done{opacity:0;pointer-events:none;}
-.dl-card{width:min(340px,86vw);text-align:center;}
-.dl-spin{
-  width:36px;height:36px;margin:0 auto 16px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.18);border-top-color:var(--teal-light);
-  animation:dlspin .9s linear infinite;
-}
-@keyframes dlspin{to{transform:rotate(360deg);}}
-.dl-title{font-size:14px;color:#cfe2f2;letter-spacing:.5px;}
-.dl-track{height:6px;border-radius:6px;background:rgba(255,255,255,.15);margin:14px 0 10px;overflow:hidden;}
-.dl-fill{display:block;height:100%;width:2%;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--teal-light));transition:width .2s;}
-.dl-note{font-size:12px;color:#8fb3cf;min-height:18px;}
-.dl-note a{color:var(--teal-light);}
 .map-note{
   position:absolute;left:14px;top:14px;z-index:9;background:rgba(14,42,71,.88);color:#cfe2f2;
   font-size:11.5px;padding:7px 12px;border-radius:9px;max-width:260px;
@@ -459,13 +440,6 @@ table.eq-table{width:100%;border-collapse:collapse;min-width:760px;}
 .filter-sheet,.bottom-nav,.top-item{background:var(--card)}
 .bn-item{font-size:12px;color:var(--muted)}
 .bn-item.active{color:#1c6c66;background:#ddf1e4;border-radius:6px}
-.data-loader{background:var(--bg);color:var(--ink)}
-.dl-card{padding:26px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.dl-track{background:var(--line)}
-.dl-fill{background:#bc5215}
-.dl-spin{border-color:var(--line);border-top-color:#bc5215}
-.dl-title,.dl-note{color:var(--text)}
-.dl-note a{color:#205ea6}
 @media(max-width:1100px){
   .kpi:nth-child(3){border-left:0}
   .kpi:nth-child(n+3){border-top:1px solid var(--line)}
@@ -538,19 +512,11 @@ table.eq-table{width:100%;border-collapse:collapse;min-width:760px;}
 [data-ui="blue"] .dl-fill{background:#205ea6}
 [data-ui="blue"] .dl-spin{border-top-color:#205ea6}
 </style>
-<meta name="eqviz-snapshot" content="1798128442012">
+<meta name="eqviz-snapshot" content="1798129448678">
 </head>
 <body>
 
-<!-- 数据加载遮罩（仅网页版外置数据时显示） -->
-<div class="data-loader" id="dataLoader">
-  <div class="dl-card">
-    <div class="dl-spin"></div>
-    <div class="dl-title">正在加载地震数据…</div>
-    <div class="dl-track"><i class="dl-fill" id="dlFill"></i></div>
-    <div class="dl-note" id="dlNote"></div>
-  </div>
-</div>
+
 
 <!-- ============================================================
      顶部标题栏
@@ -2309,7 +2275,7 @@ function boot(){
   syncDateInputs();
   markPresetActive();
   document.getElementById('freshText').textContent =
-    '离线快照 · ' + fmtFreshTime(1798128442012) + '（北京时间） · 简化海岸线 · Natural Earth';
+    '离线快照 · ' + fmtFreshTime(1798129448678) + '（北京时间） · 简化海岸线 · Natural Earth';
   document.getElementById('freshLine').classList.add('on');
   initMap();
   applyFilters();
@@ -2407,99 +2373,7 @@ function boot(){
   if (DATA_URL) loadRecent();
 }
 
-/* ============================================================
-   13. 外置数据加载（网页版）
-   ============================================================ */
-function showLoader(){
-  var el = document.getElementById('dataLoader');
-  if (el){ el.classList.add('on'); el.classList.remove('done'); }
-}
-function hideLoader(){
-  var el = document.getElementById('dataLoader');
-  if (!el) return;
-  el.classList.add('done');
-  setTimeout(function(){ el.classList.remove('on'); }, 320);
-}
-function fmtBytes(n){
-  return n > 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
-}
-/* 时间戳合理性检查：格式/缓存不匹配时解码结果会跑到几百上千年后，直接拦下 */
-function dataSane(arr){
-  var lo = Date.UTC(1900,0,1), hi = Date.now() + 366*86400000;
-  var a = arr[0][0], b = arr[arr.length-1][0];
-  return typeof a === 'number' && typeof b === 'number' && a >= lo && b <= hi;
-}
-function setLoader(pct, note){
-  var f = document.getElementById('dlFill'), p = document.getElementById('dlPct'), n = document.getElementById('dlNote');
-  if (f) f.style.width = Math.max(2, Math.min(100, pct)) + '%';
-  if (n) n.textContent = (pct > 0 ? pct + '%  ' : '') + (note || '');
-}
-function loaderFail(msg){
-  var t = document.querySelector('.dl-title'), n = document.getElementById('dlNote');
-  if (t) t.textContent = '数据加载失败';
-  if (n) n.innerHTML = msg + ' · <a href="javascript:location.reload()">点此重试</a>';
-}
-/* 用浏览器报告的接收字节数估算最近一秒的速度。 */
-function trackDownload(xhr){
-  var received = 0, total = 0, previousBytes = 0, previousTime = 0;
-  var timer = null, speed = '';
-
-  function render(){
-    var note = fmtBytes(received);
-    if (total > 0) note += ' / ' + fmtBytes(total);
-    if (speed) note += ' · ' + speed;
-    setLoader(total > 0 ? Math.round(received / total * 100) : 0, note);
-  }
-
-  function sample(){
-    var now = performance.now();
-    var rate = (received - previousBytes) * 1000 / (now - previousTime);
-    previousTime = now;
-    previousBytes = received;
-    if (rate >= 1048576) speed = (rate / 1048576).toFixed(1) + ' MB/s';
-    else if (rate >= 1024) speed = Math.round(rate / 1024) + ' KB/s';
-    else speed = Math.round(rate) + ' B/s';
-    render();
-  }
-
-  xhr.onprogress = function(e){
-    received = e.loaded;
-    total = e.lengthComputable ? e.total : 0;
-    if (timer === null){
-      previousTime = performance.now();
-      previousBytes = received;
-      timer = setInterval(sample, 1000);
-    }
-    render();
-  };
-  xhr.addEventListener('loadend', function(){ clearInterval(timer); });
-}
-
-function loadRemoteData(){
-  showLoader();
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', DATA_URL, true);
-  xhr.responseType = /\.bin(\?|$)/.test(DATA_URL) ? 'arraybuffer' : 'json';
-  trackDownload(xhr);
-  xhr.onload = function(){
-    if (xhr.status < 200 || xhr.status >= 300){ loaderFail('HTTP ' + xhr.status); return; }
-    var payload = xhr.response;
-    if (!payload){ loaderFail('响应为空'); return; }
-    EQ_DATA = (payload.byteLength !== undefined) ? decodeBuffer(payload) : payload;
-    if (!EQ_DATA || !EQ_DATA.length){ loaderFail('数据格式异常'); return; }
-    if (!dataSane(EQ_DATA)){ loaderFail('数据与页面版本不匹配，请按 Ctrl + F5 强制刷新'); return; }
-    DATA_MIN = EQ_DATA[0][0];
-    DATA_MAX = EQ_DATA[EQ_DATA.length - 1][0];
-    state.startMs = DATA_MIN;
-    state.endMs = DATA_MAX + 1;
-    hideLoader();
-    boot();
-  };
-  xhr.onerror = function(){ loaderFail('网络错误'); };
-  xhr.send();
-}
-
-if (DATA_URL){ loadRemoteData(); } else { boot(); }
+if (!DATA_URL) boot();
 </script>
 <pre hidden>Copyright (c) 2023, MapLibre contributors
 
