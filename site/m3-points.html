@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230e2a47'/%3E%3Cpath d='M2 12h3l2.5-6 4 12 2.5-7 2 3H22' fill='none' stroke='%2335b6c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>全球地震活动汇编（近 30 年 · M3.0+）</title>
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fastly.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
 <style>
 /* ============================================================
    设计变量与基础样式
@@ -230,37 +230,18 @@ b,strong{font-weight:700;}
 /* 历史分段加载 */
 .archive-line{display:none;margin-top:8px;}
 .archive-line.on{display:block;}
-.archive-line button{
+.archive-line #archiveBtn{
   display:inline-flex;align-items:center;gap:7px;border:1px dashed #b9cbdc;background:#f7fafd;
   color:var(--navy2);font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer;
   transition:border-color .15s,color .15s,background .15s;
 }
 .archive-line button:hover{border-color:var(--teal);color:var(--teal);background:#f2fbfc;}
-.archive-line button:disabled{cursor:default;opacity:.65;}
-.archive-line.loading button{border-style:solid;border-color:var(--teal);color:var(--teal);}
+.archive-line #archiveBtn[hidden]{display:none;}
+.archive-line .archive-result{font-size:13px;color:var(--navy2);}
 /* 移动端浏览器工具栏适配：dvh 支持时优先用动态视口高度 */
 @supports (height: 100dvh){
   .map-wrap.fs{height:100dvh!important;}
 }
-/* 数据加载遮罩 */
-.data-loader{
-  display:none;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,#0b2440,#143a5e 60%,#1d4e7a);color:#fff;transition:opacity .3s;
-}
-.data-loader.on{display:flex;}
-.data-loader.done{opacity:0;pointer-events:none;}
-.dl-card{width:min(340px,86vw);text-align:center;}
-.dl-spin{
-  width:36px;height:36px;margin:0 auto 16px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.18);border-top-color:var(--teal-light);
-  animation:dlspin .9s linear infinite;
-}
-@keyframes dlspin{to{transform:rotate(360deg);}}
-.dl-title{font-size:14px;color:#cfe2f2;letter-spacing:.5px;}
-.dl-track{height:6px;border-radius:6px;background:rgba(255,255,255,.15);margin:14px 0 10px;overflow:hidden;}
-.dl-fill{display:block;height:100%;width:2%;border-radius:6px;background:linear-gradient(90deg,var(--teal),var(--teal-light));transition:width .2s;}
-.dl-note{font-size:12px;color:#8fb3cf;min-height:18px;}
-.dl-note a{color:var(--teal-light);}
 .map-note{
   position:absolute;left:14px;top:14px;z-index:9;background:rgba(14,42,71,.88);color:#cfe2f2;
   font-size:11.5px;padding:7px 12px;border-radius:9px;max-width:260px;
@@ -470,13 +451,6 @@ table.eq-table{width:100%;border-collapse:collapse;min-width:760px;}
 .filter-sheet,.bottom-nav,.top-item{background:var(--card)}
 .bn-item{font-size:12px;color:var(--muted)}
 .bn-item.active{color:#1c6c66;background:#ddf1e4;border-radius:6px}
-.data-loader{background:var(--bg);color:var(--ink)}
-.dl-card{padding:26px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.dl-track{background:var(--line)}
-.dl-fill{background:#bc5215}
-.dl-spin{border-color:var(--line);border-top-color:#bc5215}
-.dl-title,.dl-note{color:var(--text)}
-.dl-note a{color:#205ea6}
 @media(max-width:1100px){
   .kpi:nth-child(3){border-left:0}
   .kpi:nth-child(n+3){border-top:1px solid var(--line)}
@@ -492,18 +466,242 @@ table.eq-table{width:100%;border-collapse:collapse;min-width:760px;}
 }
 </style>
 <link rel="stylesheet" href="assets/blue-theme.css">
+<style>
+.data-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--bg)}
+.dl-card{
+  width:min(400px,92vw);padding:22px;border:1px solid var(--line);border-radius:14px;
+  background:var(--card);color:var(--text);font-variant-numeric:tabular-nums;
+}
+.dl-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.dl-title{font-size:15px;font-weight:600}
+.dl-percent{color:var(--navy2);font-size:21px;line-height:1.3}
+.dl-track{height:7px;margin:12px 0;border-radius:8px;overflow:hidden;background:var(--line)}
+.dl-fill{display:block;height:100%;background:var(--navy2);border-radius:inherit;transition:width .18s}
+.dl-wait .dl-fill{width:32%;animation:dl-scan 1.4s ease-in-out infinite alternate}
+@keyframes dl-scan{from{transform:translateX(0)}to{transform:translateX(215%)}}
+@media(prefers-reduced-motion:reduce){.dl-card .dl-fill{animation:none;transition:none}}
+.dl-note,.dl-hint{font-size:13px;color:var(--muted)}
+.dl-hint{margin-top:5px;min-height:1.6em}
+#dlAction{font:inherit;font-size:13px;color:var(--navy2);border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;padding:6px 12px;margin-top:8px}
+#dlAction:hover{border-color:currentColor}
+.dl-error .dl-title{color:#af3029}
+.dl-error .dl-track,.dl-error .dl-percent{display:none}
+.archive-line .dl-card{width:min(100%,440px);padding:12px 16px;scroll-margin-bottom:calc(12px + env(safe-area-inset-bottom))}
+@media(max-width:820px){.archive-line .dl-card{scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom))}}
+.archive-line .dl-title{font-size:14px}
+.archive-line .dl-track{margin:8px 0}
+@media(max-width:420px){.dl-card,.archive-line .dl-card{padding:14px}.dl-note,.dl-hint{font-size:12px}}
+</style>
 </head>
 <body>
 
-<!-- 数据加载遮罩（仅网页版外置数据时显示） -->
+
 <div class="data-loader" id="dataLoader">
-  <div class="dl-card">
-    <div class="dl-spin"></div>
-    <div class="dl-title">正在加载地震数据…</div>
-    <div class="dl-track"><i class="dl-fill" id="dlFill"></i></div>
-    <div class="dl-note" id="dlNote"></div>
+  <div class="dl-card dl-wait" id="dlCard">
+    <div class="dl-row">
+      <span class="dl-title" id="dlTitle" role="status">正在连接地震数据…</span>
+      <strong class="dl-percent" id="dlPercent"></strong>
+    </div>
+    <div class="dl-track" id="dlTrack" role="progressbar" aria-labelledby="dlTitle">
+      <i class="dl-fill" id="dlFill"></i>
+    </div>
+    <div class="dl-row dl-note"><span id="dlNote"></span><span id="dlSpeed"></span></div>
+    <div class="dl-hint" id="dlHint"></div>
+    <button type="button" id="dlAction" hidden></button>
   </div>
 </div>
+<script>
+/* 首屏与 M3 历史分段依次使用同一张进度卡。所有字节均按解压后数据计算。 */
+const mapDownload = (function(){
+  const byId = id => document.getElementById(id);
+  const card = byId('dlCard'), title = byId('dlTitle'), track = byId('dlTrack');
+  const fill = byId('dlFill'), percent = byId('dlPercent'), note = byId('dlNote');
+  const speed = byId('dlSpeed'), hint = byId('dlHint'), action = byId('dlAction');
+  const pageReady = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true}));
+  const idleLimit = 45000;
+
+  function size(n){
+    if (n >= 1048576) return (n / 1048576).toFixed(2) + ' MB';
+    if (n >= 1024) return Math.floor(n / 1024) + ' KB';
+    return Math.round(n) + ' B';
+  }
+  function status(text){
+    if (title.textContent !== text) title.textContent = text;
+  }
+  function progress(value){
+    card.classList.toggle('dl-wait', value == null);
+    if (value == null) track.removeAttribute('aria-valuenow');
+    else track.setAttribute('aria-valuenow', value);
+    fill.style.width = percent.textContent = value == null ? '' : value + '%';
+  }
+  function button(label, handler){
+    action.textContent = label;
+    action.onclick = handler;
+    action.hidden = !handler;
+  }
+  class LoadError extends Error {}
+  function failed(error, retry){
+    card.classList.add('dl-error');
+    status(error instanceof LoadError ? error.message : '网络连接中断');
+    speed.textContent = '';
+    hint.textContent = retry ? '请检查网络连接，若反复失败请刷新页面' : '请刷新页面以重新加载资源';
+    button(retry ? '重新下载' : '刷新页面', retry || (() => location.reload()));
+  }
+
+  async function receive(url, total, history, retry){
+    const controller = new AbortController();
+    let received = 0, last = performance.now(), sampleTime = last, sampled = 0, rate = 0;
+    let timedOut = false, cancelled = false, lastPaint = -Infinity;
+    const name = history ? '历史数据' : '地震数据';
+    card.classList.remove('dl-error');
+    status('正在连接' + name + '…');
+    progress(null);
+    note.textContent = '数据大小 ' + size(total);
+    speed.textContent = '';
+    hint.textContent = history ? '下载期间仍可使用近期地图' : '正在等待服务器响应';
+    button(history ? '取消下载' : '', history ? () => { cancelled = true; controller.abort(); } : null);
+    if (history) card.scrollIntoView({block:'nearest'});
+
+    function update(){
+      const now = performance.now(), idle = Math.floor((now - last) / 1000);
+      if (now - last >= idleLimit){
+        timedOut = true;
+        controller.abort();
+        return;
+      }
+      if (!received){
+        hint.textContent = '正在等待数据 · ' + idle + ' 秒';
+        return;
+      }
+      if (now - sampleTime < 500) return;
+      const delta = received - sampled;
+      const current = delta * 1000 / Math.max(1, now - sampleTime);
+      sampleTime = now;
+      sampled = received;
+      rate = rate ? rate * 0.6 + current * 0.4 : current;
+      if (idle >= 5){
+        status('网络较慢，正在等待…');
+        speed.textContent = '';
+        hint.textContent = '已 ' + idle + ' 秒未收到新数据，连接恢复后会继续';
+        return;
+      }
+      speed.textContent = delta ? '约 ' + size(rate) + '/s' : '';
+      const seconds = Math.ceil((total - received) / rate);
+      hint.textContent = !rate || !delta || seconds < 1 ? '正在接收数据…'
+        : seconds < 60 ? '预计还需 ' + seconds + ' 秒' : '预计还需 ' + Math.ceil(seconds / 60) + ' 分钟';
+    }
+    const clock = setInterval(update, 1000);
+    try {
+      const response = await fetch(url, {signal:controller.signal, cache:retry ? 'reload' : 'default'});
+      if (!response.ok) throw new LoadError('下载失败（HTTP ' + response.status + '）');
+      const invalid = new LoadError('数据不完整，请重新下载');
+      let data;
+      // Content-Length 可能缺失或仅代表压缩长度，流中的字节可直接与构建时的文件大小比较。
+      if (response.body && response.body.getReader){
+        const reader = response.body.getReader();
+        data = new Uint8Array(total);
+        while (true){
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          if (!chunk.value.length) continue;
+          if (received + chunk.value.length > total) throw invalid;
+          const now = performance.now();
+          if (!received || now - last >= 5000){
+            hint.textContent = '正在接收数据…';
+            rate = 0;
+            sampleTime = now;
+            sampled = received;
+          }
+          data.set(chunk.value, received);
+          received += chunk.value.length;
+          last = now;
+          if (now - lastPaint < 80 && received < total) continue;
+          lastPaint = now;
+          status('正在下载' + name);
+          progress(Math.min(99, Math.floor(100 * received / total)));
+          note.textContent = '已下载 ' + size(received) + ' / ' + size(total);
+        }
+      } else {
+        status('正在下载' + name);
+        data = new Uint8Array(await response.arrayBuffer());
+        received = data.length;
+      }
+      if (received !== total) throw invalid;
+      progress(100);
+      note.textContent = '已下载 ' + size(total);
+      speed.textContent = '';
+      return data;
+    } catch (error){
+      controller.abort();
+      if (cancelled) return null;
+      if (timedOut) throw new LoadError('连续 45 秒未收到数据');
+      throw error;
+    } finally {
+      clearInterval(clock);
+      button('', null);
+    }
+  }
+
+  async function load(url, total, history, retry){
+    let data;
+    try {
+      data = await receive(url, total, history, retry);
+      if (!data) return {cancelled:true};
+    } catch (error){
+      failed(error, history ? loadArchive : () => initial(true));
+      return null;
+    }
+    if (!history && document.readyState === 'loading'){
+      status('正在加载地图组件…');
+      hint.textContent = '地震数据已下载完成';
+      let timeout;
+      const ready = await Promise.race([pageReady.then(() => true),
+        new Promise(resolve => {timeout = setTimeout(() => resolve(false), idleLimit);})]);
+      clearTimeout(timeout);
+      if (!ready){
+        failed(new LoadError('地图组件加载超时'));
+        return null;
+      }
+    }
+    status(history ? '正在解析历史数据…' : '正在解析地震数据…');
+    hint.textContent = '正在整理地震记录';
+    await new Promise(resolve => setTimeout(resolve, 30));
+    try {
+      const rows = /\.bin(\?|$)/.test(url) ? decodeBuffer(data.buffer)
+        : JSON.parse(new TextDecoder().decode(data));
+      if (!Array.isArray(rows) || !rows.length) throw new Error('empty data');
+      const first = rows[0][0], last = rows[rows.length-1][0];
+      if (!(Number.isFinite(first) && Number.isFinite(last) && first >= Date.UTC(1900,0,1) &&
+            first <= last && last <= Date.now() + 366*86400000) || (history && last >= EQ_DATA[0][0])){
+        throw new Error('invalid date range');
+      }
+      return {rows};
+    } catch (error){
+      failed(new LoadError('数据格式异常'), history ? loadArchive : null);
+      return null;
+    }
+  }
+  async function initial(retry){
+    const result = await load("/data/m3-recent.bin?v=2ae3747e", 2075440, false, retry);
+    if (!result) return;
+    const rows = result.rows;
+    try {
+      EQ_DATA = rows;
+      state.startMs = DATA_MIN = rows[0][0];
+      DATA_MAX = rows[rows.length-1][0];
+      state.endMs = DATA_MAX + 1;
+      boot();
+      byId('dataLoader').remove();
+    } catch (error){
+      console.error(error);
+      failed(new LoadError('地图初始化失败'));
+    }
+  }
+  initial(false);
+  return {card, load};
+})();
+</script>
+
 
 <!-- ============================================================
      顶部标题栏
@@ -996,7 +1194,7 @@ function glyphProtocol(params){
    为控制体积，本版不含中英文地名，位置以经纬度呈现。 */
 var EQ_PACK = null;
 /* 网页版二进制元信息（步长、震级类型表）；单文件离线版为 null，走内联 Base64 */
-var M3_META = {"n":576948,"stride":20,"mt":["mb","md","ml","mwb","mw","ms","mblg","m","mc","mb_lg","mh","mww","mwc","ma","mwr","mlg","mbLg","Md","Mb","Ml","ms_20","mlr","mwp","","mlv","ms_vx","ml(texnet)"],"rt":[["Philippines","菲律宾"],["Costa Rica","哥斯达黎加"],["Russia","俄罗斯"],["Egypt","埃及"],["Italy","意大利"],["Indonesia","印度尼西亚"],["Japan","日本"],["Chile","智利"],["Alaska","阿拉斯加"],["Guatemala","危地马拉"],["Iran","伊朗"],["Argentina","阿根廷"],["Dominican Republic","多米尼加"],["Greece","希腊"],["Gulf of Alaska","阿拉斯加湾"],["Guam","关岛"],["Colorado","科罗拉多州"],["California","加利福尼亚"],["Nevada","内华达"],["Chile-Argentina border","Chile-Argentina border"],["Bosnia and Herzegovina","波斯尼亚和黑塞哥维那"],["Vanuatu","瓦努阿图"],["Timor Leste","东帝汶"],["Nepal","尼泊尔"],["Fiji Islands","斐济群岛"],["Afghanistan","阿富汗"],["New Zealand","新西兰"],["Washington","华盛顿州"],["MX","墨西哥"],["South Africa","南非"],["Kermadec Islands","克马德克群岛"],["Colombia","哥伦比亚"],["Australia","澳大利亚"],["Albania","阿尔巴尼亚"],["China","中国"],["South Sandwich Islands","南桑威奇群岛"],["Fiji","斐济"],["Palau","帕劳"],["Peru","秘鲁"],["Drake Passage","德雷克海峡"],["Tajikistan","塔吉克斯坦"],["Solomon Islands","所罗门群岛"],["Tonga","汤加"],["Azerbaijan","阿塞拜疆"],["East Pacific Rise","东太平洋海隆"],["Carlsberg Ridge","卡尔士伯格海岭"],["Mexico","墨西哥"],["Papua New Guinea","巴布亚新几内亚"],["Mariana Islands","马里亚纳群岛"],["Norwegian Sea","挪威海"],["Poland","波兰"],["Turkey","土耳其"],["New Caledonia","新喀里多尼亚"],["Afghanistan-Tajikistan-Pakistan","Afghanistan-Tajikistan-Pakistan"],["Sulu Sea","Sulu Sea"],["Bolivia","玻利维亚"],["Cayman Islands","开曼群岛"],["Ecuador","厄瓜多尔"],["Micronesia","密克罗尼西亚"],["Spain","西班牙"],["Martinique","马提尼克"],["Panama","巴拿马"],["Ascension Island","阿森松岛"],["Portugal","葡萄牙"],["France","法国"],["Venezuela","委内瑞拉"],["Kuril Islands","千岛群岛"],["Canada","加拿大"],["American Samoa","美属萨摩亚"],["El Salvador","萨尔瓦多"],["Africa","非洲"],["Switzerland","Switzerland"],["Slovenia","斯洛文尼亚"],["Idaho","爱达荷"],["Antarctica","南极洲"],["Israel","以色列"],["Greenland Sea","格陵兰海"],["coast of Northern California","coast of Northern California"],["Myanmar","缅甸"],["Mid-Atlantic Ridge","中大西洋海岭"],["Morocco","摩洛哥"],["Banda Sea","班达海"],["Wallis and Futuna","瓦利斯和富图纳"],["Severnaya Zemlya","北地群岛"],["Balleny Islands","巴利尼群岛"],["Netherlands","Netherlands"],["South Shetland Islands","南设得兰群岛"],["India","印度"],["Algeria","阿尔及利亚"],["Azores-Cape St. Vincent Ridge","Azores-Cape St. Vincent Ridge"],["Cyprus","塞浦路斯"],["Falkland Islands","Falkland Islands"],["Bulgaria","保加利亚"],["Oklahoma","俄克拉何马州"],["Revilla Gigedo Islands","雷维亚希赫多群岛"],["Ethiopia","埃塞俄比亚"],["Nicaragua","尼加拉瓜"],["Montana","蒙大拿"],["Germany","Germany"],["North Korea","朝鲜"],["Samoa","萨摩亚"],["Tunisia","突尼斯"],["Svalbard","斯瓦尔巴群岛"],["Wyoming","怀俄明"],["U.S. Virgin Islands","美属维尔京群岛"],["Romania","罗马尼亚"],["Mongolia","蒙古"],["Trinidad and Tobago","特立尼达和多巴哥"],["Dominica","多米尼克"],["America","美洲"],["Sweden","Sweden"],["Croatia","克罗地亚"],["Iceland","冰岛"],["United Kingdom","United Kingdom"],["Southwest Indian Ridge","西南印度洋海岭"],["Tanzania","坦桑尼亚"],["Mid-Indian Ridge","中印度洋海岭"],["Hawaii","夏威夷"],["Hungary","Hungary"],["North Island of New Zealand","新西兰北岛"],["Easter Island","复活节岛"],["Oregon","俄勒冈"],["Lesotho","Lesotho"],["Puerto Rico","波多黎各"],["Missouri","Missouri"],["Indian-Antarctic Ridge","印度-南极海岭"],["Loyalty Islands","洛亚蒂群岛"],["Honduras","洪都拉斯"],["Utah","犹他"],["Ohio","Ohio"],["West Chile Rise","智利海岭西部"],["Kyrgyzstan","吉尔吉斯斯坦"],["Pakistan","巴基斯坦"],["Bangladesh","孟加拉国"],["Kenya","肯尼亚"],["Reykjanes Ridge","雷克雅内斯海岭"],["Celebes Sea","西里伯斯海"],["New York","纽约州"],["Iraq","伊拉克"],["Norway","挪威"],["Svalbard and Jan Mayen","斯瓦尔巴和扬马延"],["Saint Lucia","圣卢西亚"],["Arizona","亚利桑那州"],["Guadeloupe","瓜德罗普"],["Strait of Gibraltar","Strait of Gibraltar"],["Bay of Biscay","Bay of Biscay"],["Chagos Archipelago","查戈斯群岛"],["southeast Indian Ridge","southeast Indian Ridge"],["South Pacific Ocean","南太平洋"],["Kentucky","Kentucky"],["Saint Helena","圣赫勒拿"],["Tennessee","Tennessee"],["New Mexico","新墨西哥州"],["Owen Fracture Zone","欧文断裂带"],["Czechia","Czechia"],["Pacific-Antarctic Ridge","太平洋-南极海岭"],["North Atlantic Ocean","北大西洋"],["Jordan","约旦"],["Pacific Ocean","太平洋"],["Antigua and Barbuda","安提瓜和巴布达"],["Barbados","巴巴多斯"],["Belgium","Belgium"],["Greece-Albania border","Greece-Albania border"],["Azores Islands","亚速尔群岛"],["Macquarie Island","麦夸里岛"],["Grenada","格林纳达"],["North Macedonia","北马其顿"],["Mozambique","莫桑比克"],["D'Entrecasteaux Islands","当特尔卡斯托群岛"],["Montenegro","黑山"],["Texas","得克萨斯州"],["Kerguelen Islands","Kerguelen Islands"],["Tajikistan-Xinjiang border","Tajikistan-Xinjiang border"],["South Carolina","South Carolina"],["Indian Ocean Triple Junction","印度洋三联点"],["Serbia","塞尔维亚"],["Djibouti","吉布提"],["Xizang","西藏"],["Comoros","科摩罗"],["South Indian Ocean","南印度洋"],["Democratic Republic of the Congo","刚果民主共和国"],["Seychelles","Seychelles"],["Haiti","海地"],["Mediterranean Sea","地中海"],["east central Pacific Ocean","east central Pacific Ocean"],["Yemen","也门"],["Mauritius - Reunion","毛里求斯-留尼汪"],["Brazil","巴西"],["Philippine Islands","菲律宾群岛"],["coast of Nicaragua","coast of Nicaragua"],["Bouvet Island","布韦岛"],["Uganda","乌干达"],["Alabama","Alabama"],["Kazakhstan","哈萨克斯坦"],["Thailand","泰国"],["South Island of New Zealand","新西兰南岛"],["Denmark","Denmark"],["Scotia Sea","斯科舍海"],["Sea of Okhotsk","鄂霍次克海"],["Jamaica","牙买加"],["Mauritius","毛里求斯"],["Montserrat","Montserrat"],["Afghanistan-Pakistan border","Afghanistan-Pakistan border"],["Kosovo","科索沃"],["Mona Passage","Mona Passage"],["East Timor","East Timor"],["New Hampshire","New Hampshire"],["Anguilla","安圭拉"],["Laos","老挝"],["Saudi Arabia","沙特阿拉伯"],["Tristan da Cunha","特里斯坦-达库尼亚"],["Virginia","弗吉尼亚州"],["Prince Edward Islands","爱德华王子群岛"],["Sumatra","苏门答腊"],["Bermuda","Bermuda"],["Uzbekistan","乌兹别克斯坦"],["Davis Strait","Davis Strait"],["Galapagos Triple Junction","加拉帕戈斯三联点"],["Malawi","马拉维"],["Pyrenees","Pyrenees"],["Jan Mayen Island","Jan Mayen Island"],["Vietnam","越南"],["Zambia","赞比亚"],["Austria","奥地利"],["Federated States of Micronesia","密克罗尼西亚联邦"],["Palestinian Territory","Palestinian Territory"],["Malaysia","马来西亚"],["Ligurian Sea","Ligurian Sea"],["Andorra","Andorra"],["coast of Guatemala","coast of Guatemala"],["South Georgia Island","南乔治亚岛"],["French Polynesia","French Polynesia"],["coast of southern Peru","coast of southern Peru"],["Cuba","古巴"],["Eritrea","厄立特里亚"],["Beaufort Sea","Beaufort Sea"],["Sea of Japan","日本海"],["Republic of the Congo","刚果共和国"],["Alaska Peninsula","阿拉斯加半岛"],["Pitcairn Islands","Pitcairn Islands"],["Somalia","索马里"],["AK","AK"],["Macedonia","Macedonia"],["Bhutan","不丹"],["Peru-Ecuador border","Peru-Ecuador border"],["South Korea","韩国"],["Turkmenistan","土库曼斯坦"],["Mexico Earthquake","Mexico Earthquake"],["west coast of Colombia","west coast of Colombia"],["Aegean Sea","爱琴海"],["coast of northern Iran","coast of northern Iran"],["Southeastern Alaska","Southeastern Alaska"],["Saint Vincent and the Grenadines","Saint Vincent and the Grenadines"],["South Dakota","South Dakota"],["coast of central Chile","coast of central Chile"],["Botswana","博茨瓦纳"],["Arafura Sea","阿拉弗拉海"],["Molucca Sea","马鲁古海"],["Santa Cruz Islands","圣克鲁斯群岛"],["CA","加利福尼亚州"],["Ionian Sea","Ionian Sea"],["southwestern Atlantic Ocean","southwestern Atlantic Ocean"],["Liberia","Liberia"],["North Pacific Ocean","北太平洋"],["Bay of Bengal","孟加拉湾"],["California-Nevada border","California-Nevada border"],["Chile-Bolivia border","Chile-Bolivia border"],["Syria","叙利亚"],["Libya","利比亚"],["Windward Islands","Windward Islands"],["Saint Kitts and Nevis","Saint Kitts and Nevis"],["Liechtenstein","Liechtenstein"],["Leeward Islands","Leeward Islands"],["Nebraska","Nebraska"],["Indonesia Earthquake","Indonesia Earthquake"],["Northeastern Iran","Northeastern Iran"],["Aleutian Islands","阿留申群岛"],["Gulf of America","Gulf of America"],["Rhode Island","Rhode Island"],["Mississippi","Mississippi"],["north coast of Greenland","north coast of Greenland"],["HI","HI"],["South Atlantic Ocean","南大西洋"],["coast of Venezuela","coast of Venezuela"],["Timor Sea","帝汶海"],["north coast of Colombia","north coast of Colombia"],["Greenland","格陵兰"],["Timor","帝汶"],["Georgia","格鲁吉亚"],["Galapagos Islands","加拉帕戈斯群岛"],["Armenia","亚美尼亚"],["Oman","阿曼"],["Trinidad","Trinidad"],["Flores Sea","弗洛勒斯海"],["Laptev Sea","Laptev Sea"],["Madagascar","马达加斯加"],["Marshall Islands","Marshall Islands"],["South Australia","South Australia"],["Samoa Islands","萨摩亚群岛"],["Sudan","苏丹"],["Macedonia-Serbia border","Macedonia-Serbia border"],["Volcano Islands","火山列岛"],["Xinjiang-Xizang border","Xinjiang-Xizang border"],["Colombia-Venezuela border","Colombia-Venezuela border"],["NV","内华达州"],["Adriatic Sea","Adriatic Sea"],["Mexico-Guatemala border","Mexico-Guatemala border"],["Xizang-Qinghai border","Xizang-Qinghai border"],["coast of central Peru","coast of central Peru"],["India-Bangladesh border","India-Bangladesh border"],["Arkansas","Arkansas"],["Lebanon","黎巴嫩"],["Myanmar-India border","Myanmar-India border"],["coast of Ecuador","coast of Ecuador"],["Indiana","Indiana"],["Idaho-Montana border","Idaho-Montana border"],["Turkmenistan-Iran border","Turkmenistan-Iran border"],["Franz Josef Land","Franz Josef Land"],["Burundi","布隆迪"],["Panama-Costa Rica border","Panama-Costa Rica border"],["Ghana","Ghana"],["Bay of Campeche","Bay of Campeche"],["Kashmir-Xinjiang border","Kashmir-Xinjiang border"],["Java Sea","爪哇海"],["Iran-Afghanistan border","Iran-Afghanistan border"],["West Virginia","West Virginia"],["Kashmir","Kashmir"],["Jersey","Jersey"],["south coast of Myanmar","south coast of Myanmar"],["Kerguelen Plateau","Kerguelen Plateau"],["southeast central Pacific Ocean","southeast central Pacific Ocean"],["Pennsylvania","Pennsylvania"],["Kuwait","Kuwait"],["Kiribati","Kiribati"],["Ukraine","Ukraine"],["Maldives","马尔代夫"],["Rwanda","卢旺达"],["Saint Eustatius and Saba","博奈尔、圣尤斯特歇斯和萨巴"],["Minnesota","Minnesota"],["Labrador Sea","Labrador Sea"],["Afghanistan-Tajikistan border","Afghanistan-Tajikistan border"],["Arabian Sea","阿拉伯海"],["coast of Azerbaijan","coast of Azerbaijan"],["1998 Balleny Islands Earthquake","1998 Balleny Islands Earthquake"],["Peru-Bolivia border","Peru-Bolivia border"],["OR","俄勒冈州"],["Philippine Sea","菲律宾海"],["coast of South Australia","coast of South Australia"],["Virgin Islands","维尔京群岛"],["Belize","Belize"],["North Carolina","北卡罗来纳州"],["Austria-Italy-Slovenia border","Austria-Italy-Slovenia border"],["North Indian Ocean","北印度洋"],["Cabo Verde","佛得角"],["Pennsylvania Earthquake","Pennsylvania Earthquake"],["Albania-Macedonia border","Albania-Macedonia border"],["North Dakota","North Dakota"],["Sri Lanka","Sri Lanka"],["Broken Ridge","Broken Ridge"],["Arctic Ocean","北冰洋"],["Kansas","Kansas"],["Massachusetts","Massachusetts"],["Mali","Mali"],["South Sudan","South Sudan"],["coast of Libya","coast of Libya"],["Croatia-Bosnia and Herzegovina border","Croatia-Bosnia and Herzegovina border"],["Maine","Maine"],["Equatorial Guinea","Equatorial Guinea"],["Russia-Georgia border","Russia-Georgia border"],["Bismarck Sea","Bismarck Sea"],["Mozambique Channel","Mozambique Channel"],["coast of western Turkey","coast of western Turkey"],["Gulf of California","加利福尼亚湾"],["Angola","安哥拉"],["Washington-Oregon border","Washington-Oregon border"],["Illinois","伊利诺伊州"],["Austria-Slovenia border","Austria-Slovenia border"],["California Earthquake","California Earthquake"],["Senegal","Senegal"],["Slovakia","斯洛伐克"],["Saint Pierre and Miquelon","Saint Pierre and Miquelon"],["Poland-Czech Republic-Slovakia Border","Poland-Czech Republic-Slovakia Border"],["Zimbabwe","津巴布韦"],["Eswatini","Eswatini"],["Nigeria","Nigeria"],["Crozet Islands","Crozet Islands"],["Texas Panhandle","Texas Panhandle"],["Persian Gulf","波斯湾"],["Colombia-Ecuador border","Colombia-Ecuador border"],["2000 New Ireland Earthquake","2000 New Ireland Earthquake"],["Louisiana","路易斯安那州"],["AZ","AZ"],["Sierra Leone","Sierra Leone"],["Washington Earthquake","Washington Earthquake"],["Malta","马耳他"],["Baffin Bay","Baffin Bay"],["Florida","Florida"],["Red Sea","红海"],["South China Sea","South China Sea"],["Bering Sea","白令海"],["Gulf of Aden","亚丁湾"],["Hawaiian Islands","Hawaiian Islands"],["United Arab Emirates","阿拉伯联合酋长国"],["Mayotte","马约特"],["Mauritania","Mauritania"],["ID","爱达荷州"],["Russia-Kazakhstan-Xinjiang border","Russia-Kazakhstan-Xinjiang border"],["Dem. Republic of the Congo-Tanzania","Dem. Republic of the Congo-Tanzania"],["WA","WA"],["United States","United States"],["Juan Fernandez Islands","Juan Fernandez Islands"],["Georgia-Armenia border","Georgia-Armenia border"],["Panama-Colombia border","Panama-Colombia border"],["Alaska Earthquake","Alaska Earthquake"],["northwestern Kashmir","northwestern Kashmir"],["Bahamas","Bahamas"],["Kazakhstan-Uzbekistan border","Kazakhstan-Uzbekistan border"],["Uzbekistan-Kyrgyzstan border","Uzbekistan-Kyrgyzstan border"],["Iran-Iraq border","Iran-Iraq border"],["Rwanda - Burundi","Rwanda - Burundi"],["south coast of France","south coast of France"],["Caspian Sea","里海"],["San Marino","San Marino"],["Honduras-Guatemala border","Honduras-Guatemala border"],["New Jersey","New Jersey"],["Kyrgyzstan-Tajikistan border","Kyrgyzstan-Tajikistan border"],["2003 Tokachi-Oki Earthquake","2003 Tokachi-Oki Earthquake"],["North Sea","North Sea"],["Xizang-India border","Xizang-India border"],["coast of Central California","coast of Central California"],["Slovenia-Croatia border","Slovenia-Croatia border"],["Guinea","几内亚"],["Greece-Bulgaria border","Greece-Bulgaria border"],["east Siberian Sea","east Siberian Sea"],["Queen Charlotte Islands","夏洛特皇后群岛"],["Iowa","Iowa"],["Bering Strait","Bering Strait"],["Laccadive Sea","Laccadive Sea"],["Tyrrhenian Sea","Tyrrhenian Sea"],["2004 Tasman Sea Earthquake","2004 Tasman Sea Earthquake"],["2004 Sumatra - Andaman Islands Earthquake","2004 Sumatra - Andaman Islands Earthquake"],["Turkey-Iraq border","Turkey-Iraq border"],["Cameroon","Cameroon"],["southwestern Kashmir","southwestern Kashmir"],["Maldive Islands","Maldive Islands"],["African Republic","African Republic"],["Gibraltar","Gibraltar"],["Bali Sea","Bali Sea"],["Oregon-Idaho border","Oregon-Idaho border"],["Bonin Islands","小笠原群岛"],["Izu Islands","伊豆群岛"],["coast of northern Peru","coast of northern Peru"],["Albania-Serbia-Montenegro border","Albania-Serbia-Montenegro border"],["Namibia","纳米比亚"],["Ireland","Ireland"],["Strait of Hormuz","Strait of Hormuz"],["Guyana","圭亚那"],["Barents Sea","Barents Sea"],["2006 Tonga Earthquake","2006 Tonga Earthquake"],["French Guiana","法属圭亚那"],["Russia-Georgia-Azerbaijan border","Russia-Georgia-Azerbaijan border"],["Tokelau","托克劳"],["Gulf of Thailand","Gulf of Thailand"],["Georgia-Azerbaijan border","Georgia-Azerbaijan border"],["2006 Kuril Islands Earthquake","2006 Kuril Islands Earthquake"],["Northwestern Iran","Northwestern Iran"],["2007 Kuril Islands Earthquake","2007 Kuril Islands Earthquake"],["Faroe Islands","Faroe Islands"],["Socotra","Socotra"],["2007 Solomon Islands Earthquake","2007 Solomon Islands Earthquake"],["Reunion","留尼汪"],["Kyrgyzstan-Tajikistan-Xinjiang border","Kyrgyzstan-Tajikistan-Xinjiang border"],["Kashmir-Xizang border","Kashmir-Xizang border"],["French Southern Territories","法属南部领地"],["Kazakhstan-Xinjiang border","Kazakhstan-Xinjiang border"],["Tasmania","Tasmania"],["Turkey-Iran border","Turkey-Iran border"],["Germany-Czech Republic border","Germany-Czech Republic border"],["Chatham Islands","Chatham Islands"],["coast of southeastern Iran","coast of southeastern Iran"],["Benin","Benin"],["2009 Samoa Earthquake","2009 Samoa Earthquake"],["South Georgia Rise","South Georgia Rise"],["Chile Earthquake","Chile Earthquake"],["coast of Oregon","coast of Oregon"],["Maryland","Maryland"],["Georgia-Turkey border","Georgia-Turkey border"],["Southeastern Iran","Southeastern Iran"],["Savu Sea","Savu Sea"],["Texas-Chihuahua border","Texas-Chihuahua border"],["Myanmar-China border","Myanmar-China border"],["2012 Wharton Basin Earthquake","2012 Wharton Basin Earthquake"],["2012 Wharton Basin Aftershock","2012 Wharton Basin Aftershock"],["Serbia-Bulgaria-Macedonia border","Serbia-Bulgaria-Macedonia border"],["Ross Sea","Ross Sea"],["2013 Santa Cruz Islands Earthquake","2013 Santa Cruz Islands Earthquake"],["Chelyabinsk meteor","Chelyabinsk meteor"],["Myanmar-Thailand border","Myanmar-Thailand border"],["2013 Sea of Okhotsk Earthquake","2013 Sea of Okhotsk Earthquake"],["Vancouver Island","温哥华岛"],["Mongolia-China border","Mongolia-China border"],["OK","OK"],["Kyrgyzstan-Xinjiang border","Kyrgyzstan-Xinjiang border"],["WY","WY"],["Connecticut","Connecticut"],["Michigan","Michigan"],["KS","KS"],["Xizang-Nepal border","Xizang-Nepal border"],["Uzbekistan-Tajikistan border","Uzbekistan-Tajikistan border"],["Iran-Pakistan border","Iran-Pakistan border"],["CO","CO"],["Niger","Niger"],["Kashmir-India border","Kashmir-India border"],["MN","MN"],["Delaware","Delaware"],["Finland","Finland"],["2018 Fiji Earthquake","2018 Fiji Earthquake"],["Ridgecrest Earthquake Sequence","Ridgecrest Earthquake Sequence"],["Congo-Uganda","Congo-Uganda"],["Tuvalu","Tuvalu"],["Sao Tome and Principe","圣多美和普林西比"],["southwestern Pakistan","southwestern Pakistan"],["Hong Kong","Hong Kong"],["UT","UT"],["NV Earthquake","NV Earthquake"],["Russia-Mongolia border","Russia-Mongolia border"],["Gabon","加蓬"],["Lomonosov Ridge","Lomonosov Ridge"],["New Zealand Earthquake","New Zealand Earthquake"],["Illinois-Indiana border","Illinois-Indiana border"],["2021 South Sandwich Islands Earthquake","2021 South Sandwich Islands Earthquake"],["Tennessee-Virginia border","Tennessee-Virginia border"],["Peru-Brazil border","Peru-Brazil border"],["Russia-northeastern China border","Russia-northeastern China border"],["15 km NNE of Ta","15 km NNE of Ta"],["20 km NNE of Ta","20 km NNE of Ta"],["21 km NNE of Ta","21 km NNE of Ta"],["16 km NNE of Ta","16 km NNE of Ta"],["19 km NNE of Ta","19 km NNE of Ta"],["coast of Oman","coast of Oman"],["Eritrea-Ethiopia border","Eritrea-Ethiopia border"],["Cape Verde","Cape Verde"],["Kahramanmaras earthquake sequence","Kahramanmaras earthquake sequence"],["Turkey-Syria border","Turkey-Syria border"],["Kahramanmaras Earthquake Sequence","Kahramanmaras Earthquake Sequence"],["Dead Sea","Dead Sea"],["coast of Syria","coast of Syria"],["Nepal-India border","Nepal-India border"],["Lake Almanor Earthquake","Lake Almanor Earthquake"],["southeastern China","southeastern China"],["Japan Earthquake","Japan Earthquake"],["New Jersey Earthquake","New Jersey Earthquake"],["Texas Earthquake","Texas Earthquake"],["New Siberian Islands","New Siberian Islands"],["Nevada Earthquake","Nevada Earthquake"],["Tibetan Plateau","Tibetan Plateau"],["2025 Southern Tibetan Plateau Earthquake","2025 Southern Tibetan Plateau Earthquake"],["Burma (Myanmar)","缅甸"],["Qatar","Qatar"],["Caribbean Sea","加勒比海"],["Burma (Myanmar) Earthquake","Burma (Myanmar) Earthquake"],["Burma","Burma"],["2025 Drake Passage Earthquake","2025 Drake Passage Earthquake"],["Chad","Chad"],["Russia Earthquake","Russia Earthquake"],["2025 Southern Drake Passage Earthquake","2025 Southern Drake Passage Earthquake"],["2025 Hubbard Glacier Earthquake","2025 Hubbard Glacier Earthquake"],["Taiwan Earthquake","Taiwan Earthquake"],["Cook Islands","库克群岛"],["Louisiana Earthquake","Louisiana Earthquake"],["Unknown","Unknown"],["Antarctic Peninsula","南极半岛"],["",""]]};
+var M3_META = {"n":576948,"stride":20,"mt":["mb","md","ml","mwb","mw","ms","mblg","m","mc","mb_lg","mh","mww","mwc","ma","mwr","mlg","mbLg","Md","Mb","Ml","ms_20","mlr","mwp","","mlv","ms_vx","ml(texnet)"],"rt":[["Philippines","菲律宾"],["Costa Rica","哥斯达黎加"],["Russia","俄罗斯"],["Egypt","埃及"],["Italy","意大利"],["Indonesia","印度尼西亚"],["Japan","日本"],["Chile","智利"],["Alaska","阿拉斯加"],["Guatemala","危地马拉"],["Iran","伊朗"],["Argentina","阿根廷"],["Dominican Republic","多米尼加"],["Greece","希腊"],["Gulf of Alaska","阿拉斯加湾"],["Guam","关岛"],["Colorado","科罗拉多州"],["California","加利福尼亚"],["Nevada","内华达"],["Chile-Argentina border","Chile-Argentina border"],["Bosnia and Herzegovina","波斯尼亚和黑塞哥维那"],["Vanuatu","瓦努阿图"],["Timor Leste","东帝汶"],["Nepal","尼泊尔"],["Fiji Islands","斐济群岛"],["Afghanistan","阿富汗"],["New Zealand","新西兰"],["Washington","华盛顿州"],["MX","墨西哥"],["South Africa","南非"],["Kermadec Islands","克马德克群岛"],["Colombia","哥伦比亚"],["Australia","澳大利亚"],["Albania","阿尔巴尼亚"],["China","中国"],["South Sandwich Islands","南桑威奇群岛"],["Fiji","斐济"],["Palau","帕劳"],["Peru","秘鲁"],["Drake Passage","德雷克海峡"],["Tajikistan","塔吉克斯坦"],["Solomon Islands","所罗门群岛"],["Tonga","汤加"],["Azerbaijan","阿塞拜疆"],["East Pacific Rise","东太平洋海隆"],["Carlsberg Ridge","卡尔士伯格海岭"],["Mexico","墨西哥"],["Papua New Guinea","巴布亚新几内亚"],["Mariana Islands","马里亚纳群岛"],["Norwegian Sea","挪威海"],["Poland","波兰"],["Turkey","土耳其"],["New Caledonia","新喀里多尼亚"],["Afghanistan-Tajikistan-Pakistan","Afghanistan-Tajikistan-Pakistan"],["Sulu Sea","Sulu Sea"],["Bolivia","玻利维亚"],["Cayman Islands","开曼群岛"],["Ecuador","厄瓜多尔"],["Micronesia","密克罗尼西亚"],["Spain","西班牙"],["Martinique","马提尼克"],["Panama","巴拿马"],["Ascension Island","阿森松岛"],["Portugal","葡萄牙"],["France","法国"],["Venezuela","委内瑞拉"],["Kuril Islands","千岛群岛"],["Canada","加拿大"],["American Samoa","美属萨摩亚"],["El Salvador","萨尔瓦多"],["Africa","非洲"],["Switzerland","Switzerland"],["Slovenia","斯洛文尼亚"],["Idaho","爱达荷"],["Antarctica","南极洲"],["Israel","以色列"],["Greenland Sea","格陵兰海"],["coast of Northern California","coast of Northern California"],["Myanmar","缅甸"],["Mid-Atlantic Ridge","中大西洋海岭"],["Morocco","摩洛哥"],["Banda Sea","班达海"],["Wallis and Futuna","瓦利斯和富图纳"],["Severnaya Zemlya","北地群岛"],["Balleny Islands","巴利尼群岛"],["Netherlands","Netherlands"],["South Shetland Islands","南设得兰群岛"],["India","印度"],["Algeria","阿尔及利亚"],["Azores-Cape St. Vincent Ridge","Azores-Cape St. Vincent Ridge"],["Cyprus","塞浦路斯"],["Falkland Islands","Falkland Islands"],["Bulgaria","保加利亚"],["Oklahoma","俄克拉何马州"],["Revilla Gigedo Islands","雷维亚希赫多群岛"],["Ethiopia","埃塞俄比亚"],["Nicaragua","尼加拉瓜"],["Montana","蒙大拿"],["Germany","Germany"],["North Korea","朝鲜"],["Samoa","萨摩亚"],["Tunisia","突尼斯"],["Svalbard","斯瓦尔巴群岛"],["Wyoming","怀俄明"],["U.S. Virgin Islands","美属维尔京群岛"],["Romania","罗马尼亚"],["Mongolia","蒙古"],["Trinidad and Tobago","特立尼达和多巴哥"],["Dominica","多米尼克"],["America","美洲"],["Sweden","Sweden"],["Croatia","克罗地亚"],["Iceland","冰岛"],["United Kingdom","United Kingdom"],["Southwest Indian Ridge","西南印度洋海岭"],["Tanzania","坦桑尼亚"],["Mid-Indian Ridge","中印度洋海岭"],["Hawaii","夏威夷"],["Hungary","Hungary"],["North Island of New Zealand","新西兰北岛"],["Easter Island","复活节岛"],["Oregon","俄勒冈"],["Lesotho","Lesotho"],["Puerto Rico","波多黎各"],["Missouri","Missouri"],["Indian-Antarctic Ridge","印度-南极海岭"],["Loyalty Islands","洛亚蒂群岛"],["Honduras","洪都拉斯"],["Utah","犹他"],["Ohio","Ohio"],["West Chile Rise","智利海岭西部"],["Kyrgyzstan","吉尔吉斯斯坦"],["Pakistan","巴基斯坦"],["Bangladesh","孟加拉国"],["Kenya","肯尼亚"],["Reykjanes Ridge","雷克雅内斯海岭"],["Celebes Sea","西里伯斯海"],["New York","纽约州"],["Iraq","伊拉克"],["Norway","挪威"],["Svalbard and Jan Mayen","斯瓦尔巴和扬马延"],["Saint Lucia","圣卢西亚"],["Arizona","亚利桑那州"],["Guadeloupe","瓜德罗普"],["Strait of Gibraltar","Strait of Gibraltar"],["Bay of Biscay","Bay of Biscay"],["Chagos Archipelago","查戈斯群岛"],["southeast Indian Ridge","southeast Indian Ridge"],["South Pacific Ocean","南太平洋"],["Kentucky","Kentucky"],["Saint Helena","圣赫勒拿"],["Tennessee","Tennessee"],["New Mexico","新墨西哥州"],["Owen Fracture Zone","欧文断裂带"],["Czechia","Czechia"],["Pacific-Antarctic Ridge","太平洋-南极海岭"],["North Atlantic Ocean","北大西洋"],["Jordan","约旦"],["Pacific Ocean","太平洋"],["Antigua and Barbuda","安提瓜和巴布达"],["Barbados","巴巴多斯"],["Belgium","Belgium"],["Greece-Albania border","Greece-Albania border"],["Azores Islands","亚速尔群岛"],["Macquarie Island","麦夸里岛"],["Grenada","格林纳达"],["North Macedonia","北马其顿"],["Mozambique","莫桑比克"],["D'Entrecasteaux Islands","当特尔卡斯托群岛"],["Montenegro","黑山"],["Texas","得克萨斯州"],["Kerguelen Islands","Kerguelen Islands"],["Tajikistan-Xinjiang border","Tajikistan-Xinjiang border"],["South Carolina","South Carolina"],["Indian Ocean Triple Junction","印度洋三联点"],["Serbia","塞尔维亚"],["Djibouti","吉布提"],["Xizang","西藏"],["Comoros","科摩罗"],["South Indian Ocean","南印度洋"],["Democratic Republic of the Congo","刚果民主共和国"],["Seychelles","Seychelles"],["Haiti","海地"],["Mediterranean Sea","地中海"],["east central Pacific Ocean","east central Pacific Ocean"],["Yemen","也门"],["Mauritius - Reunion","毛里求斯-留尼汪"],["Brazil","巴西"],["Philippine Islands","菲律宾群岛"],["coast of Nicaragua","coast of Nicaragua"],["Bouvet Island","布韦岛"],["Uganda","乌干达"],["Alabama","Alabama"],["Kazakhstan","哈萨克斯坦"],["Thailand","泰国"],["South Island of New Zealand","新西兰南岛"],["Denmark","Denmark"],["Scotia Sea","斯科舍海"],["Sea of Okhotsk","鄂霍次克海"],["Jamaica","牙买加"],["Mauritius","毛里求斯"],["Montserrat","Montserrat"],["Afghanistan-Pakistan border","Afghanistan-Pakistan border"],["Kosovo","科索沃"],["Mona Passage","Mona Passage"],["East Timor","East Timor"],["New Hampshire","New Hampshire"],["Anguilla","安圭拉"],["Laos","老挝"],["Saudi Arabia","沙特阿拉伯"],["Tristan da Cunha","特里斯坦-达库尼亚"],["Virginia","弗吉尼亚州"],["Prince Edward Islands","爱德华王子群岛"],["Sumatra","苏门答腊"],["Bermuda","Bermuda"],["Uzbekistan","乌兹别克斯坦"],["Davis Strait","Davis Strait"],["Galapagos Triple Junction","加拉帕戈斯三联点"],["Malawi","马拉维"],["Pyrenees","Pyrenees"],["Jan Mayen Island","Jan Mayen Island"],["Vietnam","越南"],["Zambia","赞比亚"],["Austria","奥地利"],["Federated States of Micronesia","密克罗尼西亚联邦"],["Palestinian Territory","Palestinian Territory"],["Malaysia","马来西亚"],["Ligurian Sea","Ligurian Sea"],["Andorra","Andorra"],["coast of Guatemala","coast of Guatemala"],["South Georgia Island","南乔治亚岛"],["French Polynesia","French Polynesia"],["coast of southern Peru","coast of southern Peru"],["Cuba","古巴"],["Eritrea","厄立特里亚"],["Beaufort Sea","Beaufort Sea"],["Sea of Japan","日本海"],["Republic of the Congo","刚果共和国"],["Alaska Peninsula","阿拉斯加半岛"],["Pitcairn Islands","Pitcairn Islands"],["Somalia","索马里"],["AK","AK"],["Macedonia","Macedonia"],["Bhutan","不丹"],["Peru-Ecuador border","Peru-Ecuador border"],["South Korea","韩国"],["Turkmenistan","土库曼斯坦"],["Mexico Earthquake","Mexico Earthquake"],["west coast of Colombia","west coast of Colombia"],["Aegean Sea","爱琴海"],["coast of northern Iran","coast of northern Iran"],["Southeastern Alaska","Southeastern Alaska"],["Saint Vincent and the Grenadines","Saint Vincent and the Grenadines"],["South Dakota","South Dakota"],["coast of central Chile","coast of central Chile"],["Botswana","博茨瓦纳"],["Arafura Sea","阿拉弗拉海"],["Molucca Sea","马鲁古海"],["Santa Cruz Islands","圣克鲁斯群岛"],["CA","加利福尼亚州"],["Ionian Sea","Ionian Sea"],["southwestern Atlantic Ocean","southwestern Atlantic Ocean"],["Liberia","Liberia"],["North Pacific Ocean","北太平洋"],["Bay of Bengal","孟加拉湾"],["California-Nevada border","California-Nevada border"],["Chile-Bolivia border","Chile-Bolivia border"],["Syria","叙利亚"],["Libya","利比亚"],["Windward Islands","Windward Islands"],["Saint Kitts and Nevis","Saint Kitts and Nevis"],["Liechtenstein","Liechtenstein"],["Leeward Islands","Leeward Islands"],["Nebraska","Nebraska"],["Indonesia Earthquake","Indonesia Earthquake"],["Northeastern Iran","Northeastern Iran"],["Aleutian Islands","阿留申群岛"],["Gulf of America","Gulf of America"],["Rhode Island","Rhode Island"],["Mississippi","Mississippi"],["north coast of Greenland","north coast of Greenland"],["HI","HI"],["South Atlantic Ocean","南大西洋"],["coast of Venezuela","coast of Venezuela"],["Timor Sea","帝汶海"],["north coast of Colombia","north coast of Colombia"],["Greenland","格陵兰"],["Timor","帝汶"],["Georgia","格鲁吉亚"],["Galapagos Islands","加拉帕戈斯群岛"],["Armenia","亚美尼亚"],["Oman","阿曼"],["Trinidad","Trinidad"],["Flores Sea","弗洛勒斯海"],["Laptev Sea","Laptev Sea"],["Madagascar","马达加斯加"],["Marshall Islands","Marshall Islands"],["South Australia","South Australia"],["Samoa Islands","萨摩亚群岛"],["Sudan","苏丹"],["Macedonia-Serbia border","Macedonia-Serbia border"],["Volcano Islands","火山列岛"],["Xinjiang-Xizang border","Xinjiang-Xizang border"],["Colombia-Venezuela border","Colombia-Venezuela border"],["NV","内华达州"],["Adriatic Sea","Adriatic Sea"],["Mexico-Guatemala border","Mexico-Guatemala border"],["Xizang-Qinghai border","Xizang-Qinghai border"],["coast of central Peru","coast of central Peru"],["India-Bangladesh border","India-Bangladesh border"],["Arkansas","Arkansas"],["Lebanon","黎巴嫩"],["Myanmar-India border","Myanmar-India border"],["coast of Ecuador","coast of Ecuador"],["Indiana","Indiana"],["Idaho-Montana border","Idaho-Montana border"],["Turkmenistan-Iran border","Turkmenistan-Iran border"],["Franz Josef Land","Franz Josef Land"],["Burundi","布隆迪"],["Panama-Costa Rica border","Panama-Costa Rica border"],["Ghana","Ghana"],["Bay of Campeche","Bay of Campeche"],["Kashmir-Xinjiang border","Kashmir-Xinjiang border"],["Java Sea","爪哇海"],["Iran-Afghanistan border","Iran-Afghanistan border"],["West Virginia","West Virginia"],["Kashmir","Kashmir"],["Jersey","Jersey"],["south coast of Myanmar","south coast of Myanmar"],["Kerguelen Plateau","Kerguelen Plateau"],["southeast central Pacific Ocean","southeast central Pacific Ocean"],["Pennsylvania","Pennsylvania"],["Kuwait","Kuwait"],["Kiribati","Kiribati"],["Ukraine","Ukraine"],["Maldives","马尔代夫"],["Rwanda","卢旺达"],["Saint Eustatius and Saba","博奈尔、圣尤斯特歇斯和萨巴"],["Minnesota","Minnesota"],["Labrador Sea","Labrador Sea"],["Afghanistan-Tajikistan border","Afghanistan-Tajikistan border"],["Arabian Sea","阿拉伯海"],["coast of Azerbaijan","coast of Azerbaijan"],["1998 Balleny Islands Earthquake","1998 Balleny Islands Earthquake"],["Peru-Bolivia border","Peru-Bolivia border"],["OR","俄勒冈州"],["Philippine Sea","菲律宾海"],["coast of South Australia","coast of South Australia"],["Virgin Islands","维尔京群岛"],["Belize","Belize"],["North Carolina","北卡罗来纳州"],["Austria-Italy-Slovenia border","Austria-Italy-Slovenia border"],["North Indian Ocean","北印度洋"],["Cabo Verde","佛得角"],["Pennsylvania Earthquake","Pennsylvania Earthquake"],["Albania-Macedonia border","Albania-Macedonia border"],["North Dakota","North Dakota"],["Sri Lanka","Sri Lanka"],["Broken Ridge","Broken Ridge"],["Arctic Ocean","北冰洋"],["Kansas","Kansas"],["Massachusetts","Massachusetts"],["Mali","Mali"],["South Sudan","South Sudan"],["coast of Libya","coast of Libya"],["Croatia-Bosnia and Herzegovina border","Croatia-Bosnia and Herzegovina border"],["Maine","Maine"],["Equatorial Guinea","Equatorial Guinea"],["Russia-Georgia border","Russia-Georgia border"],["Bismarck Sea","Bismarck Sea"],["Mozambique Channel","Mozambique Channel"],["coast of western Turkey","coast of western Turkey"],["Gulf of California","加利福尼亚湾"],["Angola","安哥拉"],["Washington-Oregon border","Washington-Oregon border"],["Illinois","伊利诺伊州"],["Austria-Slovenia border","Austria-Slovenia border"],["California Earthquake","California Earthquake"],["Senegal","Senegal"],["Slovakia","斯洛伐克"],["Saint Pierre and Miquelon","Saint Pierre and Miquelon"],["Poland-Czech Republic-Slovakia Border","Poland-Czech Republic-Slovakia Border"],["Zimbabwe","津巴布韦"],["Eswatini","Eswatini"],["Nigeria","Nigeria"],["Crozet Islands","Crozet Islands"],["Texas Panhandle","Texas Panhandle"],["Persian Gulf","波斯湾"],["Colombia-Ecuador border","Colombia-Ecuador border"],["2000 New Ireland Earthquake","2000 New Ireland Earthquake"],["Louisiana","路易斯安那州"],["AZ","AZ"],["Sierra Leone","Sierra Leone"],["Washington Earthquake","Washington Earthquake"],["Malta","马耳他"],["Baffin Bay","Baffin Bay"],["Florida","Florida"],["Red Sea","红海"],["South China Sea","South China Sea"],["Bering Sea","白令海"],["Gulf of Aden","亚丁湾"],["Hawaiian Islands","Hawaiian Islands"],["United Arab Emirates","阿拉伯联合酋长国"],["Mayotte","马约特"],["Mauritania","Mauritania"],["ID","爱达荷州"],["Russia-Kazakhstan-Xinjiang border","Russia-Kazakhstan-Xinjiang border"],["Dem. Republic of the Congo-Tanzania","Dem. Republic of the Congo-Tanzania"],["WA","WA"],["United States","United States"],["Juan Fernandez Islands","Juan Fernandez Islands"],["Georgia-Armenia border","Georgia-Armenia border"],["Panama-Colombia border","Panama-Colombia border"],["Alaska Earthquake","Alaska Earthquake"],["northwestern Kashmir","northwestern Kashmir"],["Bahamas","Bahamas"],["Kazakhstan-Uzbekistan border","Kazakhstan-Uzbekistan border"],["Uzbekistan-Kyrgyzstan border","Uzbekistan-Kyrgyzstan border"],["Iran-Iraq border","Iran-Iraq border"],["Rwanda - Burundi","Rwanda - Burundi"],["south coast of France","south coast of France"],["Caspian Sea","里海"],["San Marino","San Marino"],["Honduras-Guatemala border","Honduras-Guatemala border"],["New Jersey","New Jersey"],["Kyrgyzstan-Tajikistan border","Kyrgyzstan-Tajikistan border"],["2003 Tokachi-Oki Earthquake","2003 Tokachi-Oki Earthquake"],["North Sea","North Sea"],["Xizang-India border","Xizang-India border"],["coast of Central California","coast of Central California"],["Slovenia-Croatia border","Slovenia-Croatia border"],["Guinea","几内亚"],["Greece-Bulgaria border","Greece-Bulgaria border"],["east Siberian Sea","east Siberian Sea"],["Queen Charlotte Islands","夏洛特皇后群岛"],["Iowa","Iowa"],["Bering Strait","Bering Strait"],["Laccadive Sea","Laccadive Sea"],["Tyrrhenian Sea","Tyrrhenian Sea"],["2004 Tasman Sea Earthquake","2004 Tasman Sea Earthquake"],["2004 Sumatra - Andaman Islands Earthquake","2004 Sumatra - Andaman Islands Earthquake"],["Turkey-Iraq border","Turkey-Iraq border"],["Cameroon","Cameroon"],["southwestern Kashmir","southwestern Kashmir"],["Maldive Islands","Maldive Islands"],["African Republic","African Republic"],["Gibraltar","Gibraltar"],["Bali Sea","Bali Sea"],["Oregon-Idaho border","Oregon-Idaho border"],["Bonin Islands","小笠原群岛"],["Izu Islands","伊豆群岛"],["coast of northern Peru","coast of northern Peru"],["Albania-Serbia-Montenegro border","Albania-Serbia-Montenegro border"],["Namibia","纳米比亚"],["Ireland","Ireland"],["Strait of Hormuz","Strait of Hormuz"],["Guyana","圭亚那"],["Barents Sea","Barents Sea"],["2006 Tonga Earthquake","2006 Tonga Earthquake"],["French Guiana","法属圭亚那"],["Russia-Georgia-Azerbaijan border","Russia-Georgia-Azerbaijan border"],["Tokelau","托克劳"],["Gulf of Thailand","Gulf of Thailand"],["Georgia-Azerbaijan border","Georgia-Azerbaijan border"],["2006 Kuril Islands Earthquake","2006 Kuril Islands Earthquake"],["Northwestern Iran","Northwestern Iran"],["2007 Kuril Islands Earthquake","2007 Kuril Islands Earthquake"],["Faroe Islands","Faroe Islands"],["Socotra","Socotra"],["2007 Solomon Islands Earthquake","2007 Solomon Islands Earthquake"],["Reunion","留尼汪"],["Kyrgyzstan-Tajikistan-Xinjiang border","Kyrgyzstan-Tajikistan-Xinjiang border"],["Kashmir-Xizang border","Kashmir-Xizang border"],["French Southern Territories","法属南部领地"],["Kazakhstan-Xinjiang border","Kazakhstan-Xinjiang border"],["Tasmania","Tasmania"],["Turkey-Iran border","Turkey-Iran border"],["Germany-Czech Republic border","Germany-Czech Republic border"],["Chatham Islands","Chatham Islands"],["coast of southeastern Iran","coast of southeastern Iran"],["Benin","Benin"],["2009 Samoa Earthquake","2009 Samoa Earthquake"],["South Georgia Rise","South Georgia Rise"],["Chile Earthquake","Chile Earthquake"],["coast of Oregon","coast of Oregon"],["Maryland","Maryland"],["Georgia-Turkey border","Georgia-Turkey border"],["Southeastern Iran","Southeastern Iran"],["Savu Sea","Savu Sea"],["Texas-Chihuahua border","Texas-Chihuahua border"],["Myanmar-China border","Myanmar-China border"],["2012 Wharton Basin Earthquake","2012 Wharton Basin Earthquake"],["2012 Wharton Basin Aftershock","2012 Wharton Basin Aftershock"],["Serbia-Bulgaria-Macedonia border","Serbia-Bulgaria-Macedonia border"],["Ross Sea","Ross Sea"],["2013 Santa Cruz Islands Earthquake","2013 Santa Cruz Islands Earthquake"],["Chelyabinsk meteor","Chelyabinsk meteor"],["Myanmar-Thailand border","Myanmar-Thailand border"],["2013 Sea of Okhotsk Earthquake","2013 Sea of Okhotsk Earthquake"],["Vancouver Island","温哥华岛"],["Mongolia-China border","Mongolia-China border"],["OK","OK"],["Kyrgyzstan-Xinjiang border","Kyrgyzstan-Xinjiang border"],["WY","WY"],["Connecticut","Connecticut"],["Michigan","Michigan"],["KS","KS"],["Xizang-Nepal border","Xizang-Nepal border"],["Uzbekistan-Tajikistan border","Uzbekistan-Tajikistan border"],["Iran-Pakistan border","Iran-Pakistan border"],["CO","CO"],["Niger","Niger"],["Kashmir-India border","Kashmir-India border"],["MN","MN"],["Delaware","Delaware"],["Finland","Finland"],["2018 Fiji Earthquake","2018 Fiji Earthquake"],["Ridgecrest Earthquake Sequence","Ridgecrest Earthquake Sequence"],["Congo-Uganda","Congo-Uganda"],["Tuvalu","Tuvalu"],["Sao Tome and Principe","圣多美和普林西比"],["southwestern Pakistan","southwestern Pakistan"],["Hong Kong","Hong Kong"],["UT","UT"],["NV Earthquake","NV Earthquake"],["Russia-Mongolia border","Russia-Mongolia border"],["Gabon","加蓬"],["Lomonosov Ridge","Lomonosov Ridge"],["New Zealand Earthquake","New Zealand Earthquake"],["Illinois-Indiana border","Illinois-Indiana border"],["2021 South Sandwich Islands Earthquake","2021 South Sandwich Islands Earthquake"],["Tennessee-Virginia border","Tennessee-Virginia border"],["Peru-Brazil border","Peru-Brazil border"],["Russia-northeastern China border","Russia-northeastern China border"],["15 km NNE of Ta","15 km NNE of Ta"],["20 km NNE of Ta","20 km NNE of Ta"],["21 km NNE of Ta","21 km NNE of Ta"],["16 km NNE of Ta","16 km NNE of Ta"],["19 km NNE of Ta","19 km NNE of Ta"],["coast of Oman","coast of Oman"],["Eritrea-Ethiopia border","Eritrea-Ethiopia border"],["Cape Verde","Cape Verde"],["Kahramanmaras earthquake sequence","Kahramanmaras earthquake sequence"],["Turkey-Syria border","Turkey-Syria border"],["Kahramanmaras Earthquake Sequence","Kahramanmaras Earthquake Sequence"],["Dead Sea","Dead Sea"],["coast of Syria","coast of Syria"],["Nepal-India border","Nepal-India border"],["Lake Almanor Earthquake","Lake Almanor Earthquake"],["southeastern China","southeastern China"],["Japan Earthquake","Japan Earthquake"],["New Jersey Earthquake","New Jersey Earthquake"],["Texas Earthquake","Texas Earthquake"],["New Siberian Islands","New Siberian Islands"],["Nevada Earthquake","Nevada Earthquake"],["Tibetan Plateau","Tibetan Plateau"],["2025 Southern Tibetan Plateau Earthquake","2025 Southern Tibetan Plateau Earthquake"],["Burma (Myanmar)","缅甸"],["Qatar","Qatar"],["Caribbean Sea","加勒比海"],["Burma (Myanmar) Earthquake","Burma (Myanmar) Earthquake"],["Burma","Burma"],["2025 Drake Passage Earthquake","2025 Drake Passage Earthquake"],["Chad","Chad"],["Russia Earthquake","Russia Earthquake"],["2025 Southern Drake Passage Earthquake","2025 Southern Drake Passage Earthquake"],["2025 Hubbard Glacier Earthquake","2025 Hubbard Glacier Earthquake"],["Taiwan Earthquake","Taiwan Earthquake"],["Cook Islands","库克群岛"],["Louisiana Earthquake","Louisiana Earthquake"],["Unknown","Unknown"],["Antarctic Peninsula","南极半岛"],["",""]],"archiveBytes":9463520};
 /* 网页版外置数据地址；离线版为空字符串 */
 var DATA_URL = "/data/m3-recent.bin?v=2ae3747e";
 /* 保留期内的较早数据按需加载；离线版为空字符串 */
@@ -2357,143 +2555,46 @@ function showArchivePrompt(){
   var txt = document.getElementById('archiveText');
   if (txt) txt.textContent = ARCHIVE_LABEL;
   line.classList.add('on');
-  line.classList.remove('loading');
 }
-function loadArchive(){
-  if (archiveState !== 'idle' || !ARCHIVE_URL) return;
+async function loadArchive(){
+  if (archiveState === 'loading' || archiveState === 'done' || !ARCHIVE_URL) return;
   var line = document.getElementById('archiveLine');
-  var txt = document.getElementById('archiveText');
   var btn = document.getElementById('archiveBtn');
-  if (!line || !txt || !btn) return;
+  var retry = archiveState === 'failed';
   archiveState = 'loading';
-  line.classList.add('loading');
-  btn.disabled = true;
-  txt.textContent = '正在加载历史数据 0%';
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', ARCHIVE_URL, true);
-  xhr.responseType = 'arraybuffer';
-  xhr.onprogress = function(e){
-    if (e.lengthComputable) txt.textContent = '正在加载历史数据 ' + Math.round(e.loaded / e.total * 100) + '%';
-  };
-  xhr.onload = function(){
-    if (xhr.status < 200 || xhr.status >= 300){
-      archiveState = 'idle'; line.classList.remove('loading'); btn.disabled = false;
-      txt.textContent = '历史数据加载失败，点击重试';
-      return;
-    }
-    var older = decodeBuffer(xhr.response);
-    if (!older || !older.length){ archiveState = 'done'; line.classList.remove('on'); return; }
-    EQ_DATA = older.concat(EQ_DATA);          // 历史在前、近期在后，时间仍为升序
-    DATA_MIN = EQ_DATA[0][0];
-    archiveState = 'done';
-    line.classList.remove('on');
-    line.classList.remove('loading');
-    buildPresets();
-    state.startMs = DATA_MIN;
-    state.endMs = DATA_MAX + 1;
-    syncDateInputs();
-    markPresetActive();
-    applyFilters();
-  };
-  xhr.onerror = function(){
-    archiveState = 'idle'; line.classList.remove('loading'); btn.disabled = false;
-    txt.textContent = '网络错误，点击重试';
-  };
-  xhr.send();
-}
-/* ============================================================
-   14. 外置数据加载（网页版：外壳 + 进度条）
-   ============================================================ */
-function showLoader(){
-  var el = document.getElementById('dataLoader');
-  if (el){ el.classList.add('on'); el.classList.remove('done'); }
-}
-function hideLoader(){
-  var el = document.getElementById('dataLoader');
-  if (!el) return;
-  el.classList.add('done');
-  setTimeout(function(){ el.classList.remove('on'); }, 320);
-}
-function fmtBytes(n){
-  return n > 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
-}
-/* 时间戳合理性检查：格式/缓存不匹配时解码结果会跑到几百上千年后，直接拦下 */
-function dataSane(arr){
-  var lo = Date.UTC(1900,0,1), hi = Date.now() + 366*86400000;
-  var a = arr[0][0], b = arr[arr.length-1][0];
-  return typeof a === 'number' && typeof b === 'number' && a >= lo && b <= hi;
-}
-function setLoader(pct, note){
-  var f = document.getElementById('dlFill'), n = document.getElementById('dlNote');
-  if (f) f.style.width = Math.max(2, Math.min(100, pct)) + '%';
-  if (n) n.textContent = (pct > 0 ? pct + '%  ' : '') + (note || '');
-}
-function loaderFail(msg){
-  var t = document.querySelector('.dl-title'), n = document.getElementById('dlNote');
-  if (t) t.textContent = '数据加载失败';
-  if (n) n.innerHTML = msg + ' · <a href="javascript:location.reload()">点此重试</a>';
-}
-/* 用浏览器报告的接收字节数估算最近一秒的速度。 */
-function trackDownload(xhr){
-  var received = 0, total = 0, previousBytes = 0, previousTime = 0;
-  var timer = null, speed = '';
-
-  function render(){
-    var note = fmtBytes(received);
-    if (total > 0) note += ' / ' + fmtBytes(total);
-    if (speed) note += ' · ' + speed;
-    setLoader(total > 0 ? Math.round(received / total * 100) : 0, note);
+  btn.hidden = true;
+  line.appendChild(mapDownload.card);
+  var download = await mapDownload.load(ARCHIVE_URL, M3_META.archiveBytes, true, retry);
+  if (!download){
+    archiveState = 'failed';
+    return;
   }
-
-  function sample(){
-    var now = performance.now();
-    var rate = (received - previousBytes) * 1000 / (now - previousTime);
-    previousTime = now;
-    previousBytes = received;
-    if (rate >= 1048576) speed = (rate / 1048576).toFixed(1) + ' MB/s';
-    else if (rate >= 1024) speed = Math.round(rate / 1024) + ' KB/s';
-    else speed = Math.round(rate) + ' B/s';
-    render();
+  if (download.cancelled){
+    archiveState = 'idle';
+    mapDownload.card.remove();
+    btn.hidden = false;
+    btn.focus({preventScroll:true});
+    return;
   }
-
-  xhr.onprogress = function(e){
-    received = e.loaded;
-    total = e.lengthComputable ? e.total : 0;
-    if (timer === null){
-      previousTime = performance.now();
-      previousBytes = received;
-      timer = setInterval(sample, 1000);
-    }
-    render();
-  };
-  xhr.addEventListener('loadend', function(){ clearInterval(timer); });
+  var older = download.rows;
+  var fullRange = state.startMs === DATA_MIN && state.endMs === DATA_MAX + 1;
+  EQ_DATA = older.concat(EQ_DATA);
+  DATA_MIN = EQ_DATA[0][0];
+  archiveState = 'done';
+  buildPresets();
+  if (fullRange) state.startMs = DATA_MIN;
+  syncDateInputs();
+  markPresetActive();
+  applyFilters();
+  var result = document.createElement('span');
+  result.className = 'archive-result';
+  result.setAttribute('role','status');
+  line.replaceChildren(result);
+  result.textContent = '已加载全部历史数据 · 新增 ' + older.length.toLocaleString('zh-CN') + ' 条' +
+    (fullRange ? '' : '，已保留当前日期筛选');
 }
 
-function loadRemoteData(){
-  showLoader();
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', DATA_URL, true);
-  xhr.responseType = /\.bin(\?|$)/.test(DATA_URL) ? 'arraybuffer' : 'json';
-  trackDownload(xhr);
-  xhr.onload = function(){
-    if (xhr.status < 200 || xhr.status >= 300){ loaderFail('HTTP ' + xhr.status); return; }
-    var payload = xhr.response;
-    if (!payload){ loaderFail('响应为空'); return; }
-    EQ_DATA = (payload.byteLength !== undefined) ? decodeBuffer(payload) : payload;
-    if (!EQ_DATA || !EQ_DATA.length){ loaderFail('数据格式异常'); return; }
-    if (!dataSane(EQ_DATA)){ loaderFail('数据与页面版本不匹配，请按 Ctrl + F5 强制刷新'); return; }
-    DATA_MIN = EQ_DATA[0][0];
-    DATA_MAX = EQ_DATA[EQ_DATA.length - 1][0];
-    state.startMs = DATA_MIN;
-    state.endMs = DATA_MAX + 1;
-    hideLoader();
-    boot();
-  };
-  xhr.onerror = function(){ loaderFail('网络错误'); };
-  xhr.send();
-}
-
-if (DATA_URL){ loadRemoteData(); } else { boot(); }
+if (!DATA_URL) boot();
 </script>
 </body>
 </html>

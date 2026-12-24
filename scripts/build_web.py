@@ -4,7 +4,7 @@
 与 build_html*.py 的区别：
 - 单文件版把数据内联进 HTML（适合离线分发）；
 - 网页版把数据放到 site/data/ 下，首屏只有界面（约 100 KB），
-  数据由前端 XHR 拉取并显示进度，还能被浏览器长期缓存。
+  数据由前端流式读取并显示进度，还能被浏览器长期缓存。
 
 M3 数据按「近 N 年 / 更早历史」切成两段：
 - 默认只加载近 N 年（约 1.7 MB），首屏从 8 MB 降到这个量级；
@@ -68,6 +68,18 @@ def split_bin(raw, stride, cutoff_ms):
 
 
 def render(tpl, data_url, all_points, m3_meta=None, archive_url="", archive_label=""):
+    # 在线版内联共用加载器，在第三方地图脚本到达前就能显示和下载。
+    if data_url:
+        loader = read_text(Path(BASE) / "scripts" / "map_loader.html")
+        styles, markup = loader.split("</style>", 1)
+        data_file = Path(SITE) / data_url.split("?")[0].lstrip("/")
+        tpl = tpl.replace("</head>", styles + "</style>\n</head>")
+        tpl = tpl.replace("<!--__MAP_LOADER__-->", markup.replace("__DATA_BYTES__", str(data_file.stat().st_size)))
+        # 外部字体和底图样式不应阻塞首屏下载提示。
+        tpl = tpl.replace('<link rel="stylesheet" href="https://',
+                          """<link rel="stylesheet" media="print" onload="this.media='all'" href="https://""")
+    else:
+        tpl = tpl.replace("<!--__MAP_LOADER__-->", "")
     html = (tpl.replace("__EQ_DATA__", "null")
                .replace("__ALL_POINTS_MODE__", "true" if all_points else "false")
                .replace('"__DATA_URL__"', '"%s"' % data_url)
@@ -76,7 +88,7 @@ def render(tpl, data_url, all_points, m3_meta=None, archive_url="", archive_labe
     if m3_meta is not None:
         html = html.replace("__M3_META__", json.dumps(m3_meta, ensure_ascii=False, separators=(",", ":")))
     for token in ("__EQ_DATA__", "__DATA_URL__", "__ALL_POINTS_MODE__", "__M3_META__",
-                  "__ARCHIVE_URL__", "__ARCHIVE_LABEL__"):
+                  "__ARCHIVE_URL__", "__ARCHIVE_LABEL__", "__DATA_BYTES__", "__MAP_LOADER__"):
         if token in html:
             raise SystemExit("占位符未替换: " + token)
     return html
@@ -248,7 +260,7 @@ def write_site(m5_rows, raw, meta, *, cutoff_ms=None):
         year_old_max = datetime.datetime.fromtimestamp(record_time(older[-stride:]) / 1000, datetime.UTC).year
         label = "加载 %d–%d 历史记录（约 %.1f MB）" % (year_min, year_old_max, len(older) / 1048576.0)
 
-    meta = {**meta, "n": n_all}
+    meta = {**meta, "n": n_all, "archiveBytes": len(older)}
 
     # 首页统计基线：首页只拉这个小文件 + 两个 recent，就能算出最新总数
     stats = {
