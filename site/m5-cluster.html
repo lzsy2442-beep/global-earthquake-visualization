@@ -671,7 +671,7 @@ const mapDownload = (function(){
     }
   }
   async function initial(retry){
-    const result = await load("/data/eq-m5.json?v=6c546857", 6829144, false, retry);
+    const result = await load("/data/eq-m5.json?v=77f608b4", 6828780, false, retry);
     if (!result) return;
     const rows = result.rows;
     try {
@@ -1174,7 +1174,7 @@ var EQ_DATA = null;
 /* 全点状模式：true=所有地震直接以单点标注（不聚类）；false=屏幕空间聚类 */
 var ALL_POINTS_MODE = false;
 /* 网页版的外置数据地址；单文件离线版为空字符串，直接使用内联数据 */
-var DATA_URL = "/data/eq-m5.json?v=6c546857";
+var DATA_URL = "/data/eq-m5.json?v=77f608b4";
 /* 记录: [t_ms, lat, lon, depth, mag, magType, en, zh] */
 
 var DATA_MIN = EQ_DATA ? EQ_DATA[0][0] : null;
